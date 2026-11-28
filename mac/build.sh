@@ -1,13 +1,12 @@
 #!/bin/sh
-# Builds "Daytick.app" into mac/build/. Run from anywhere: ./mac/build.sh
+# Builds "Today.app" (was Daytick) into mac/build/. Run from anywhere: ./mac/build.sh
 set -e
 cd "$(dirname "$0")"
-APP="build/Daytick.app"
+APP="build/Today.app"
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web"
 
-swiftc -O main.swift -o "$APP/Contents/MacOS/Daytick"
+nice -n 19 swiftc -O -target arm64-apple-macos13.0 main.swift -o "$APP/Contents/MacOS/Today"
 cp ../index.html ../icon.svg ../icon-512.png "$APP/Contents/Resources/web/"
-cp -R ../fonts "$APP/Contents/Resources/web/"
 
 # App icon from icon-512.png
 ICONSET=build/AppIcon.iconset && mkdir -p $ICONSET
@@ -21,15 +20,23 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Daytick</string>
+  <key>CFBundleName</key><string>Today</string>
   <key>CFBundleIdentifier</key><string>io.github.o1ie12.todo</string>
-  <key>CFBundleExecutable</key><string>Daytick</string>
+  <key>CFBundleExecutable</key><string>Today</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.3</string>
+  <key>CFBundleShortVersionString</key><string>2.0</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
 </dict></plist>
 PLIST
 
 codesign --force --sign - "$APP"
 echo "Built $APP"
+
+if [ "$1" = "--install" ]; then
+  pkill -f "/Applications/Today.app/Contents/MacOS/Today" 2>/dev/null && sleep 1 || true
+  rm -rf /Applications/Today.app
+  cp -R "$APP" /Applications/
+  open /Applications/Today.app
+  echo "Installed /Applications/Today.app"
+fi

@@ -1,25 +1,37 @@
-// Daytick — Mac app (window + menu bar panel) around the web app in ../index.html.
+// Today (formerly Daytick): Mac app (window + menu bar panel) around the web app in ../index.html.
 // Serves the bundled web files from a custom app:// scheme so localStorage persists.
+// The bundle ID and the app://todo origin stay the same as Daytick's, so existing tasks and history carry over.
+// app://todo/schedule.md is served from the plan file (default ~/Downloads/claude/schedule.md), and the page's
+// status (open, done, carried) is written next to it as today_status.json.
 import Cocoa
 import WebKit
 import Carbon.HIToolbox
 import ServiceManagement
 import UniformTypeIdentifiers
 
+// The plan file. Change it with: defaults write io.github.o1ie12.todo schedulePath /path/to/schedule.md
+var scheduleURL: URL {
+    let custom = UserDefaults.standard.string(forKey: "schedulePath")
+    let path = custom ?? NSString(string: "~/Downloads/claude/schedule.md").expandingTildeInPath
+    return URL(fileURLWithPath: NSString(string: path).expandingTildeInPath)
+}
+
 final class SchemeHandler: NSObject, WKURLSchemeHandler {
     let root = Bundle.main.resourceURL!.appendingPathComponent("web")
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         var path = task.request.url?.path ?? "/"
         if path == "/" || path.isEmpty { path = "/index.html" }
-        let file = root.appendingPathComponent(path)
+        let file = path == "/schedule.md" ? scheduleURL : root.appendingPathComponent(path)
         guard let data = try? Data(contentsOf: file) else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
         let types = ["html": "text/html", "js": "text/javascript", "svg": "image/svg+xml",
-                     "png": "image/png", "webmanifest": "application/manifest+json", "woff2": "font/woff2"]
+                     "png": "image/png", "webmanifest": "application/manifest+json", "md": "text/plain"]
         let mime = types[file.pathExtension] ?? "application/octet-stream"
-        task.didReceive(URLResponse(url: task.request.url!, mimeType: mime,
-                                    expectedContentLength: data.count, textEncodingName: "utf-8"))
+        // An HTTP-style response (status 200) so fetch() in the page sees response.ok
+        task.didReceive(HTTPURLResponse(url: task.request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
+                                        headerFields: ["Content-Type": "\(mime); charset=utf-8",
+                                                       "Content-Length": "\(data.count)", "Cache-Control": "no-store"])!)
         task.didReceive(data)
         task.didFinish()
     }
@@ -123,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         popover = MenuPanel(content: panelView)
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "checkmark.square", accessibilityDescription: "Daytick")
+        statusItem.button?.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: "Today")
         statusItem.button?.action = #selector(clicked)
         statusItem.button?.target = self
         statusItem.button?.imagePosition = .imageLeading
@@ -133,9 +145,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 720),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
-        window.title = "Daytick"
+        window.title = "Today"
         window.titlebarAppearsTransparent = true
-        window.backgroundColor = NSColor(red: 0x22/255, green: 0x22/255, blue: 0x22/255, alpha: 1)
+        window.backgroundColor = NSColor(red: 0xF6/255, green: 0xF1/255, blue: 0xE6/255, alpha: 1)
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 340, height: 400)
         window.contentView = makeWebView(size: window.frame.size, ctx: "window")
@@ -164,13 +176,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         if let json = body["export"] as? String { saveBackup(json, name: body["filename"] as? String, from: message.webView) }
         if body["import"] as? Bool == true { openBackup(into: message.webView) }
+        if let status = body["status"] as? String { writeStatus(status) }
+    }
+
+    // today_status.json sits next to schedule.md so Claude can read what got done and what piled up.
+    // Written at most once every few seconds, and only if the plan folder exists.
+    var pendingStatus: String?
+    func writeStatus(_ json: String) {
+        let first = pendingStatus == nil
+        pendingStatus = json
+        guard first else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            guard let text = self.pendingStatus else { return }
+            self.pendingStatus = nil
+            let dir = scheduleURL.deletingLastPathComponent()
+            guard FileManager.default.fileExists(atPath: dir.path) else { return }
+            try? text.write(to: dir.appendingPathComponent("today_status.json"), atomically: true, encoding: .utf8)
+        }
     }
 
     // Backups use native Save/Open dialogs; the page builds and restores the JSON.
     func saveBackup(_ json: String, name: String?, from wv: WKWebView?) {
         popover.performClose(nil)
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = name ?? "daytick-backup.json"
+        panel.nameFieldStringValue = name ?? "today-backup.json"
         panel.allowedContentTypes = [.json]
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -197,7 +226,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let target = window.contentView as? WKWebView ?? wv
         target?.callAsyncJavaScript("return restoreBackup(text)", arguments: ["text": text], in: nil, in: .page) { result in
             if case .success(let ok) = result, ok as? Bool == false {
-                self.alert("That file isn't a Daytick backup", "Choose a file saved with “save backup”.")
+                self.alert("That file isn't a Today backup", "Choose a file saved with “save backup”.")
             }
         }
     }
@@ -255,18 +284,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if popover.isShown { popover.performClose(nil); return }
         guard let button = statusItem.button else { return }
         popover.show(below: button)
-        panelWebView?.evaluateJavaScript("document.getElementById('new')?.focus()")
+        panelWebView?.evaluateJavaScript("syncPlan(); document.getElementById('new')?.focus()")
     }
 
     func showMenu() {
         let menu = NSMenu()
-        menu.addItem(withTitle: "Open Daytick", action: #selector(showWindow), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Open Today", action: #selector(showWindow), keyEquivalent: "").target = self
         let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(.separator())
         menu.addItem(withTitle: "Shortcut: ⌥⌘T", action: nil, keyEquivalent: "").isEnabled = false
-        menu.addItem(withTitle: "Quit Daytick", action: #selector(NSApp.terminate), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit Today", action: #selector(NSApp.terminate), keyEquivalent: "q")
         statusItem.menu = menu
         statusItem.button?.performClick(nil)
         statusItem.menu = nil
@@ -278,7 +307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             else { try SMAppService.mainApp.register() }
         } catch {
             let a = NSAlert(); a.messageText = "Couldn't change Open at Login"
-            a.informativeText = "Move Daytick into Applications and try again.\n\n\(error.localizedDescription)"
+            a.informativeText = "Move Today into Applications and try again.\n\n\(error.localizedDescription)"
             a.runModal()
         }
     }
@@ -305,8 +334,8 @@ app.delegate = delegate
 let mainMenu = NSMenu(), appItem = NSMenuItem(), editItem = NSMenuItem(), windowItem = NSMenuItem()
 mainMenu.addItem(appItem); mainMenu.addItem(editItem); mainMenu.addItem(windowItem)
 let appMenu = NSMenu(); appItem.submenu = appMenu
-appMenu.addItem(withTitle: "Hide Daytick", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-appMenu.addItem(withTitle: "Quit Daytick", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+appMenu.addItem(withTitle: "Hide Today", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+appMenu.addItem(withTitle: "Quit Today", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 let windowMenu = NSMenu(title: "Window"); windowItem.submenu = windowMenu
 windowMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
 windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")

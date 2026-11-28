@@ -3,55 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daytick</title>
+<title>Today</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-512.png">
-<meta name="theme-color" content="#222222">
+<meta name="theme-color" content="#F6F1E6">
 <style>
-  /* Fonts are bundled (SIL Open Font License, see fonts/) so the app works offline and makes no network requests */
-  @font-face { font-family:Anton; font-weight:400; font-display:swap; src:url(fonts/anton.woff2) format('woff2'); }
-  @font-face { font-family:Archivo; font-weight:100 900; font-display:swap; src:url(fonts/archivo.woff2) format('woff2'); }
+  /* System rounded font: nothing bundled, no network requests */
   :root {
-    --bg:#222; --fg:#fff; --muted:#8a8a8a; --line:#3a3a3a;
-    --h0:#2e2e2e; --heat:#c9805f;
+    --font: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif;
+    --bg:#F6F1E6; --fg:#22302F; --muted:#7F8885; --line:#E5DFD0;
+    --h0:#E9E3D5; --acc:#5E9FB3; --tagbg:#D3E8EF; --tag:#1F5566; --heat:var(--acc);
   }
-  :root[data-theme=light] {
-    --bg:#efe8da; --fg:#2a2520; --muted:#857c70; --line:#d9cfbd;
-    --h0:#e2d9c8; --heat:#b5654a;
+  :root[data-theme=dark] {
+    --bg:#1B2427; --fg:#E4EEF1; --muted:#8FA6AD; --line:#2B373B;
+    --h0:#26323A; --acc:#B2D6E1; --tagbg:#2C4148; --tag:#CBE5ED;
   }
+  /* Accent choices (blue is the default) */
+  :root[data-accent=sage] { --acc:#6E9468; --tagbg:#DFE7D6; --tag:#3F6339; }
+  :root[data-accent=lavender] { --acc:#8B74C2; --tagbg:#E4DCF4; --tag:#4E3C82; }
+  :root[data-accent=peach] { --acc:#E0835C; --tagbg:#F8D9C8; --tag:#8A3F1D; }
+  :root[data-theme=dark][data-accent=sage] { --acc:#93B88C; --tagbg:#34432F; --tag:#C9DFC3; }
+  :root[data-theme=dark][data-accent=lavender] { --acc:#B4A2E0; --tagbg:#3A3450; --tag:#DCD2F5; }
+  :root[data-theme=dark][data-accent=peach] { --acc:#F0A586; --tagbg:#4A3329; --tag:#F8D9C8; }
   * { box-sizing:border-box; }
   html, body { margin:0; background:var(--bg); color:var(--fg); }
-  body { font:400 17px/1.5 Archivo, system-ui, sans-serif; transition:background .2s, color .2s; }
+  body { font:400 17px/1.5 var(--font); transition:background .2s, color .2s; }
   button { background:none; border:0; color:inherit; font:inherit; cursor:pointer; padding:0; }
 
   .wrap { max-width:1200px; margin:0 auto; padding:56px 64px; }
-  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:64px; }
-  h1 { font:400 64px/1 Anton, Impact, sans-serif; margin:0; letter-spacing:.01em; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:48px; }
+  h1 { font:500 52px/1.05 var(--font); margin:0; letter-spacing:-.01em; }
+  .sub { font-size:14px; color:var(--muted); margin-top:6px; }
+  .sub.heavy { color:var(--acc); font-weight:500; }
+  .tag { flex:none; font-size:11px; line-height:1; background:var(--tagbg); color:var(--tag); border-radius:999px; padding:4px 8px; cursor:default; }
+  .tmrw { margin-top:28px; }
+  .tmrw h2, .tmrw-h { font-size:12px; color:var(--muted); font-weight:500; margin:0 0 6px; text-transform:lowercase; }
+  .tmrw div { font-size:14px; color:var(--muted); line-height:1.8; }
 
   .theme { display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted); text-transform:lowercase; }
-  .switch { width:34px; height:18px; border-radius:9px; background:var(--fg); position:relative; }
-  .switch::after { content:''; position:absolute; top:3px; left:19px; width:12px; height:12px; border-radius:50%; background:var(--bg); transition:left .2s; }
-  :root[data-theme=light] .switch::after { left:3px; }
+  .switch { width:34px; height:18px; border-radius:9px; background:var(--line); position:relative; }
+  .switch::after { content:''; position:absolute; top:3px; left:3px; width:12px; height:12px; border-radius:50%; background:var(--acc); transition:left .2s; }
+  :root[data-theme=dark] .switch::after { left:19px; }
 
   .grid { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:96px; align-items:start; }
 
-  form input { width:100%; padding:8px 2px; font:inherit; color:var(--fg); background:none; border:0; border-bottom:2px solid var(--fg); outline:none; }
+  form input { width:100%; padding:8px 2px; font:inherit; color:var(--fg); background:none; border:0; border-bottom:1.5px solid var(--line); outline:none; }
+  form input:focus { border-bottom-color:var(--acc); }
   form input::placeholder { color:var(--muted); }
   ul { list-style:none; padding:0; margin:40px 0 0; }
   li { display:flex; align-items:center; gap:18px; padding:10px 0; }
   li span { flex:1; word-break:break-word; cursor:text; outline:none; }
-  li.done span { color:var(--muted); text-decoration:line-through; text-decoration-thickness:2px; }
-  .box { appearance:none; flex:none; width:26px; height:26px; margin:0; border:3px solid var(--fg); cursor:pointer; display:grid; place-content:center; }
-  .box:checked { background:var(--fg); }
-  .box:checked::after { content:''; width:10px; height:5px; border:solid var(--bg); border-width:0 0 3px 3px; transform:translateY(-2px) rotate(-45deg); }
+  li.done span { color:var(--muted); text-decoration:line-through; text-decoration-thickness:1.5px; }
+  .box { appearance:none; flex:none; width:22px; height:22px; margin:0; border:2px solid var(--acc); border-radius:50%; cursor:pointer; display:grid; place-content:center; transition:background .15s; }
+  .box:checked { background:var(--acc); }
+  .box:checked::after { content:''; width:8px; height:4px; border:solid var(--bg); border-width:0 0 2px 2px; transform:translateY(-1px) rotate(-45deg); }
   #list li { cursor:grab; user-select:none; -webkit-user-select:none; touch-action:pan-x; }
   #list li span[contenteditable=true] { user-select:text; -webkit-user-select:text; cursor:text; }
   #list li.dragging { opacity:.35; }
   #list li.over-before { box-shadow:0 -2px 0 var(--fg); }
   #list li.over-after { box-shadow:0 2px 0 var(--fg); }
-  .overdue { flex:none; font:500 12px/1 Archivo, sans-serif; color:var(--heat); border:1px solid color-mix(in srgb, var(--heat) 55%, transparent);
-    background:color-mix(in srgb, var(--heat) 12%, transparent); border-radius:999px; padding:3px 7px; cursor:default; white-space:nowrap; }
+  .overdue { flex:none; font:500 12px/1 var(--font); color:var(--muted); border-radius:999px; padding:3px 2px; cursor:default; white-space:nowrap; }
   :root[data-compact] .overdue { font-size:11px; padding:2px 6px; }
   .del { color:var(--muted); opacity:0; font-size:14px; } li:hover .del { opacity:1; } .del:hover { color:var(--fg); }
   @media (hover:none) { .del { opacity:1; } }
@@ -59,16 +71,16 @@
 
   aside { width:max-content; }
   .streak { display:flex; gap:40px; margin-bottom:28px; }
-  .stat b { display:block; font:400 48px/1 Anton, Impact, sans-serif; }
+  .stat b { display:block; font:500 40px/1 var(--font); }
   .stat small { color:var(--muted); font-size:12px; text-transform:lowercase; }
   .heat { display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,13px); grid-auto-columns:13px; gap:3px; }
   /* --i (0–1) is the day's brightness step; empty days stay --h0 */
-  .heat button { border-radius:2px; background:var(--h0); }
+  .heat button { border-radius:50%; background:var(--h0); }
   .heat button[style] { background:color-mix(in srgb, var(--heat) calc(25% + var(--i) * 75%), var(--h0)); }
   .heat button.sel { outline:2px solid var(--fg); outline-offset:1px; }
   .heat .pad { visibility:hidden; }
   .day { margin-top:28px; max-width:300px; }
-  .day h2 { font-size:12px; color:var(--muted); text-transform:lowercase; font-weight:600; margin:0 0 8px; }
+  .day h2 { font-size:12px; color:var(--muted); text-transform:lowercase; font-weight:500; margin:0 0 8px; }
   .day ul { margin:0; } .day li { padding:4px 0; gap:12px; font-size:15px; }
   .day .box { width:18px; height:18px; border-width:2px; }
   .day .box:checked::after { width:7px; height:3px; border-width:0 0 2px 2px; }
@@ -85,12 +97,16 @@
   :root[data-compact] body { font-size:14px; }
   :root[data-compact] .wrap { padding:20px 18px; }
   :root[data-compact] header { margin-bottom:20px; }
-  :root[data-compact] h1 { font-size:30px; }
+  :root[data-compact] h1 { font-size:26px; }
+  :root[data-compact] .sub { font-size:12px; margin-top:3px; }
+  :root[data-compact] .tmrw { margin-top:16px; }
+  :root[data-compact] .tmrw div { font-size:12px; line-height:1.7; }
+  :root[data-compact] .tag { font-size:10px; padding:3px 7px; }
   :root[data-compact] .grid { gap:28px; }
   :root[data-compact] form input { padding:6px 1px; border-bottom-width:1.5px; }
   :root[data-compact] ul { margin-top:16px; }
   :root[data-compact] li { gap:12px; padding:6px 0; }
-  :root[data-compact] .box { width:18px; height:18px; border-width:2px; }
+  :root[data-compact] .box { width:17px; height:17px; border-width:1.5px; }
   :root[data-compact] .box:checked::after { width:7px; height:3px; border-width:0 0 2px 2px; }
   :root[data-compact] .links { margin-top:28px; }
   :root[data-compact] .count { margin-top:12px; font-size:12px; }
@@ -121,21 +137,23 @@
   .links { display:flex; gap:20px; margin-top:40px; } .links .settings-link { margin-top:0; }
   :root:not([data-ctx=panel]) .panel-only { display:none; }
   .keys { margin:0; } .keys li { display:block; padding:3px 0; font-size:13px; color:var(--muted); }
-  kbd { font:500 11px/1 Archivo, sans-serif; color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:3px 5px; }
+  kbd { font:500 11px/1 var(--font); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:3px 5px; }
   :root:not([data-ctx]) .mac-only-inline { display:none !important; }
   #list li:focus { outline:none; } #list li:focus-visible { box-shadow:-12px 0 0 -9px var(--fg); }
   .row-btns { display:flex; gap:10px; flex-wrap:wrap; }
-  .btn { border:1.5px solid var(--fg); padding:6px 14px; font-size:14px; }
-  .btn:hover { background:var(--fg); color:var(--bg); }
+  .btn { border:1.5px solid var(--line); border-radius:999px; padding:6px 14px; font-size:14px; }
+  .btn:hover { border-color:var(--acc); color:var(--acc); }
   #backupMsg:empty { display:none; }
   .back { font-size:14px; font-weight:500; padding:4px 0; }
   .back:hover { opacity:.7; }
   #settings > h2:first-of-type { margin-top:20px; }
-  #settings h2 { font:400 13px/1 Archivo, sans-serif; color:var(--muted); text-transform:lowercase; margin:28px 0 10px; }
-  .seg { display:inline-flex; border:1.5px solid var(--fg); }
-  .seg button { padding:6px 16px; font-size:14px; }
-  .seg button + button { border-left:1.5px solid var(--fg); }
-  .seg button.on { background:var(--fg); color:var(--bg); }
+  #settings h2 { font:500 13px/1 var(--font); color:var(--muted); text-transform:lowercase; margin:28px 0 10px; }
+  .seg { display:inline-flex; gap:4px; background:var(--h0); border-radius:999px; padding:3px; }
+  .seg button { padding:5px 14px; font-size:14px; border-radius:999px; color:var(--muted); }
+  .seg button.on { background:var(--bg); color:var(--fg); }
+  .seg.swatch button { width:30px; height:30px; padding:0; display:grid; place-content:center; }
+  .seg.swatch button::before { content:''; width:16px; height:16px; border-radius:50%; background:var(--c); }
+  .seg.swatch button.on::before { box-shadow:0 0 0 2px var(--bg), 0 0 0 3.5px var(--c); }
   #settings p { color:var(--muted); font-size:12px; margin:8px 0 0; max-width:300px; }
   :root:not([data-ctx]) .mac-only { display:none; }
   #settings a { color:var(--fg); text-underline-offset:3px; }
@@ -145,28 +163,30 @@
   [hidden] { display:none !important; }
 </style>
 <script>
-  // Apply saved theme before paint (default: dark)
-  try { if (localStorage.getItem('minimal-todo-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
+  // Apply saved theme before paint (default: light cream). Today 2.0 uses its own key, so the old Daytick dark default doesn't carry over.
+  try { if (localStorage.getItem('today-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
 </script>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>DAYTICK</h1>
-    <button class="theme" id="theme" aria-label="Toggle light and dark mode"><span id="themeLabel">dark</span><span class="switch"></span></button>
+    <div><h1 id="dayName">Today</h1><div class="sub" id="sub"></div></div>
+    <button class="theme" id="theme" aria-label="Toggle light and dark mode"><span id="themeLabel">light</span><span class="switch"></span></button>
   </header>
   <div class="grid" id="main">
     <section>
       <form id="f"><input id="new" placeholder="what’s next?" autocomplete="off" autofocus></form>
       <ul id="list"></ul>
       <div class="count" id="count"></div>
-      <div class="links"><button class="settings-link" id="openSettings">settings</button><button class="settings-link panel-only" id="openApp">open daytick ↗</button></div>
+      <div class="tmrw" id="tmrw" hidden><h2>tomorrow</h2><div id="tmrwList"></div></div>
+      <div class="links"><button class="settings-link" id="openSettings">settings</button><button class="settings-link panel-only" id="openApp">open today ↗</button></div>
     </section>
     <aside>
       <div class="streak">
         <div class="stat"><b id="cur">0</b><small>day streak</small></div>
         <div class="stat"><b id="best">0</b><small>best</small></div>
         <div class="stat"><b id="total">0</b><small>done</small></div>
+        <div class="stat"><b id="planPct">–</b><small>plan done, 7 days</small></div>
       </div>
       <div class="heat" id="heat"></div>
       <div class="day" id="day"></div>
@@ -174,6 +194,13 @@
   </div>
   <section id="settings" hidden>
     <button class="back" id="closeSettings">← back</button>
+    <h2>accent</h2>
+    <div class="seg swatch" data-setting="accent"><button data-v="blue" style="--c:#5E9FB3" title="blue"></button><button data-v="sage" style="--c:#6E9468" title="sage"></button><button data-v="lavender" style="--c:#8B74C2" title="lavender"></button><button data-v="peach" style="--c:#E0835C" title="peach"></button></div>
+    <h2>day starts at</h2>
+    <div class="seg" data-setting="dayStart"><button data-v="0">midnight</button><button data-v="2">2 am</button><button data-v="4">4 am</button></div>
+    <p>Working past midnight still counts as the same day until this time.</p>
+    <h2>show tomorrow</h2>
+    <div class="seg" data-setting="tomorrow"><button data-v="on">on</button><button data-v="off">off</button></div>
     <h2>font size</h2>
     <div class="seg" data-setting="font"><button data-v="s">S</button><button data-v="m">M</button><button data-v="l">L</button></div>
     <div class="mac-only">
@@ -185,7 +212,7 @@
       <p>Shows how many tasks are left next to the menu bar icon.</p>
       <h2>show in dock</h2>
       <div class="seg" data-setting="dock"><button data-v="on">on</button><button data-v="off">off</button></div>
-      <p>Off keeps Daytick in the menu bar only. Open the full app from the button at the bottom of the menu bar panel.</p>
+      <p>Off keeps Today in the menu bar only. Open the full app from the button at the bottom of the menu bar panel.</p>
     </div>
     <h2>keyboard</h2>
     <ul class="keys">
@@ -204,6 +231,7 @@
 
     <h2>updates</h2>
     <ul class="changelog">
+      <li><b>2.0</b> · Nov 2026 — Daytick is now Today: a new blue-on-cream look, your plan from schedule.md added each morning with a plan tag, a tomorrow peek, a load line, accent colors and a day-start setting.</li>
       <li><b>1.3</b> · Oct 2026 — unfinished tasks carry over with a small ↻ tag showing how many days they've been waiting.</li>
       <li><b>1.2.1</b> · Oct 2026 — the menu bar panel now opens over full-screen apps and on every desktop.</li>
       <li><b>1.2</b> · Oct 2026 — tasks-left count in the menu bar, full keyboard control, welcome tasks for new users.</li>
@@ -213,8 +241,8 @@
     <p><a href="https://github.com/o1ie12/Daytick/releases" target="_blank" rel="noopener">check for updates →</a></p>
 
     <h2>about</h2>
-    <p><b class="about-name">Daytick</b> <span id="version"></span><br>
-      A minimal to-do list. Write down what's next, tick it off, watch the days fill in.<br>
+    <p><b class="about-name">Today</b> <span id="version"></span><br>
+      A minimal to-do list that brings in your plan. Tick things off, watch the days fill in.<br>
       Free and open source under the MIT license. Your tasks stay on your device.</p>
     <p><a href="https://github.com/o1ie12/Daytick" target="_blank" rel="noopener">github.com/o1ie12/Daytick</a></p>
 
@@ -225,21 +253,21 @@
   const KEY = 'minimal-todo', SKEY = 'minimal-todo-settings', WEEKS = 20;
   // Where the page is running: 'panel' (Mac menu bar), 'window' (Mac app) or null (browser)
   const ctx = new URLSearchParams(location.search).get('ctx');
-  let settings = { font:'m', menubar:'full', dock:'on', count:'on' };
+  let settings = { font:'m', menubar:'full', dock:'on', count:'on', accent:'blue', dayStart:'4', tomorrow:'on' };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY))); } catch {}
   let sideOpen = false;
-  const PANEL_W = 340, SIDE_W = 300, VERSION = '1.3';
-  // Task: { id, text, done, doneOn: 'YYYY-MM-DD' | null, addedOn: 'YYYY-MM-DD' }
+  const PANEL_W = 340, SIDE_W = 300, VERSION = '2.0';
+  // Task: { id, text, done, doneOn: 'YYYY-MM-DD' | null, addedOn: 'YYYY-MM-DD', plan?: true }
   let todos = [], selected = null;
   try { todos = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
   // First launch: a few example tasks that teach the basics
   try {
     if (localStorage.getItem(KEY) === null && !localStorage.getItem('daytick-welcomed')) {
       todos = [
-        'Welcome to Daytick — tick this off',
+        'Welcome to Today: tick this off',
         'Double-click a task to edit it',
         'Drag tasks to put them in order',
-        ctx ? 'Press ⌥⌘T anywhere to open Daytick' : 'Use ↑ ↓ and space to work from the keyboard',
+        ctx ? 'Press ⌥⌘T anywhere to open Today' : 'Use ↑ ↓ and space to work from the keyboard',
       ].map(text => ({ id: crypto.randomUUID(), text, done: false, doneOn: null, addedOn: ymd(new Date()) }));
       localStorage.setItem('daytick-welcomed', '1');
       localStorage.setItem(KEY, JSON.stringify(todos));
@@ -252,10 +280,62 @@
 
   function ymd(d) { return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
   function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
-  const today = () => ymd(new Date());
+  // The day rolls over at settings.dayStart (0, 2 or 4 am), so late nights count as the same day
+  const now = () => new Date(Date.now() - (+settings.dayStart || 0) * 36e5);
+  const today = () => ymd(now());
   const isArchived = t => t.done && t.doneOn < today();
   const daysBetween = (a, b) => a ? Math.round((new Date(b + 'T00:00') - new Date(a + 'T00:00')) / 864e5) : 0;
   const remove = t => { todos = todos.filter(x => x !== t); };
+
+  // ---- Plan: schedule.md lines like "2026-11-29 | item | item" ----
+  // The Mac app serves the file at app://todo/schedule.md; in a browser the fetch just fails and nothing changes.
+  const THEME_KEY = 'today-theme', PLAN_KEY = 'today-plan-added', HEAVY = 7;
+  let plan = {};
+  function parsePlan(text) {
+    const out = {};
+    for (const line of text.split('\n')) {
+      const m = line.match(/^\s*(\d{4}-\d{2}-\d{2})\s*\|(.*)$/);
+      if (m) out[m[1]] = m[2].split('|').map(x => x.trim()).filter(Boolean);
+    }
+    return out;
+  }
+  // Adds today's plan items once each. Only the menu bar panel (or a browser tab) does this,
+  // so the panel and the window never both add the same item.
+  window.syncPlan = async () => {
+    let text; try { const r = await fetch('schedule.md', { cache:'no-store' }); if (!r.ok && r.status !== 0) return; text = await r.text(); } catch { return; }
+    plan = parsePlan(text);
+    if (ctx !== 'window') {
+      let added = []; try { added = JSON.parse(localStorage.getItem(PLAN_KEY)) || []; } catch {}
+      const day = today(), fresh = (plan[day] || []).filter(x => !added.includes(day + '|' + x));
+      if (fresh.length) {
+        // Plan items go above your own tasks, in the plan's order
+        const items = fresh.map(text => ({ id:crypto.randomUUID(), text, done:false, doneOn:null, addedOn:day, plan:true }));
+        const firstOwn = todos.findIndex(t => !isArchived(t) && !t.plan);
+        todos.splice(firstOwn < 0 ? todos.length : firstOwn, 0, ...items);
+        added = [...added.filter(k => k >= ymd(addDays(now(), -14))), ...fresh.map(x => day + '|' + x)];
+        try { localStorage.setItem(PLAN_KEY, JSON.stringify(added)); } catch {}
+        save();
+      }
+    }
+    render();
+  };
+  // Status for Claude: what's open, what's done, what's been waiting. The panel sends it; the Mac app
+  // writes it to today_status.json next to schedule.md (debounced, only when it changes).
+  let lastStatus = '';
+  function sendStatus() {
+    const mac = window.webkit?.messageHandlers?.todo; if (!mac || ctx !== 'panel') return;
+    const day = today(), active = todos.filter(t => !isArchived(t));
+    const perDay = {};
+    for (let i = 0; i < 7; i++) perDay[ymd(addDays(now(), -i))] = 0;
+    todos.forEach(t => { if (t.done && t.doneOn in perDay) perDay[t.doneOn]++; });
+    const status = JSON.stringify({
+      app:'Today', version:VERSION, day,
+      open: active.filter(t => !t.done).map(t => ({ text:t.text, plan:!!t.plan, waitingDays:daysBetween(t.addedOn, day) })),
+      doneToday: active.filter(t => t.done).map(t => ({ text:t.text, plan:!!t.plan })),
+      doneLast7Days: perDay
+    }, null, 2);
+    if (status !== lastStatus) { lastStatus = status; mac.postMessage({ status }); }
+  }
 
   function row(t, draggable = false) {
     const li = el('li', { className: t.done ? 'done' : '' });
@@ -273,6 +353,7 @@
     const del = el('button', { className:'del', textContent:'✕', title:'Delete' });
     del.onclick = () => { remove(t); update(); };
     li.append(cb, span);
+    if (t.plan) li.append(el('small', { className:'tag', textContent:'plan', title:'From your plan (schedule.md)' }));
     const late = !t.done && daysBetween(t.addedOn, today());
     if (late > 0) li.append(el('small', {
       className:'overdue', textContent:`↻ ${late}d`,
@@ -321,7 +402,7 @@
     todos.forEach(t => { if (t.done) perDay[t.doneOn] = (perDay[t.doneOn] || 0) + 1; });
 
     // Current streak: consecutive days ending today (or yesterday, if nothing done yet today)
-    let d = new Date(), cur = 0;
+    let d = now(), cur = 0;
     if (!perDay[ymd(d)]) d = addDays(d, -1);
     while (perDay[ymd(d)]) { cur++; d = addDays(d, -1); }
     let best = 0, run = 0, prev = null;
@@ -331,15 +412,18 @@
     });
     $('cur').textContent = cur; $('best').textContent = best;
     $('total').textContent = Object.values(perDay).reduce((a, b) => a + b, 0);
+    // Share of plan items added in the last 7 days that got done
+    const weekAgo = ymd(addDays(now(), -6)), recent = todos.filter(t => t.plan && t.addedOn >= weekAgo);
+    $('planPct').textContent = recent.length ? Math.round(100 * recent.filter(t => t.done).length / recent.length) + '%' : '–';
 
     // Heatmap: WEEKS columns, Sunday-first rows, ending with the current week
-    const now = new Date(), start = addDays(now, -now.getDay() - (WEEKS - 1) * 7);
+    const end = now(), start = addDays(end, -end.getDay() - (WEEKS - 1) * 7);
     // Fixed brightness steps: 1, 2–3, 4–6, 7–9, 10+ tasks
     const level = n => n >= 10 ? 1 : n >= 7 ? .75 : n >= 4 ? .5 : n >= 2 ? .25 : 0;
     const cells = [];
     for (let i = 0; i < WEEKS * 7; i++) {
       const day = addDays(start, i), k = ymd(day), n = perDay[k] || 0;
-      if (day > now) { cells.push(el('span', { className:'pad' })); continue; }
+      if (day > end) { cells.push(el('span', { className:'pad' })); continue; }
       const b = el('button', {
         title: `${n} done · ${day.toLocaleDateString(undefined, { month:'short', day:'numeric' })}`,
         className: k === selected ? 'sel' : ''
@@ -395,7 +479,20 @@
     const left = active.filter(t => !t.done).length;
     $('count').textContent = active.length ? `${left} left` : '';
     window.webkit?.messageHandlers?.todo?.postMessage({ count: settings.count === 'off' ? 0 : left });
+    // Header: weekday, date and the day's load
+    const d = new Date(today() + 'T00:00'), open = active.filter(t => !t.done);
+    const carried = open.filter(t => t.addedOn < today()).length;
+    $('dayName').textContent = d.toLocaleDateString(undefined, { weekday:'long' });
+    $('sub').textContent = [d.toLocaleDateString(undefined, { month:'short', day:'numeric' }),
+      `${open.length} today`, carried ? `${carried} carried` : ''].filter(Boolean).join(' · ');
+    $('sub').classList.toggle('heavy', open.length > HEAVY);
+    $('sub').title = open.length > HEAVY ? 'Heavy day: more than ' + HEAVY + ' open items' : '';
+    // Tomorrow peek from the plan
+    const next = plan[ymd(addDays(d, 1))] || [];
+    $('tmrw').hidden = settings.tomorrow === 'off' || !next.length;
+    $('tmrwList').replaceChildren(...next.map(x => el('div', { textContent:x })));
     renderStats();
+    sendStatus();
   }
   function update() { save(); render(); }
 
@@ -405,11 +502,11 @@
     if (text) { todos.push({ id:crypto.randomUUID(), text, done:false, doneOn:null, addedOn:today() }); $('new').value = ''; update(); }
   };
 
-  const setThemeLabel = () => $('themeLabel').textContent = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  const setThemeLabel = () => $('themeLabel').textContent = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   $('theme').onclick = () => {
-    const light = document.documentElement.dataset.theme !== 'light';
-    light ? document.documentElement.dataset.theme = 'light' : delete document.documentElement.dataset.theme;
-    try { localStorage.setItem('minimal-todo-theme', light ? 'light' : 'dark'); } catch {}
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    dark ? document.documentElement.dataset.theme = 'dark' : delete document.documentElement.dataset.theme;
+    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch {}
     setThemeLabel();
   };
   setThemeLabel();
@@ -419,6 +516,7 @@
     root.style.zoom = { s:.88, m:1, l:1.15 }[settings.font] || 1;
     if (ctx) root.dataset.ctx = ctx;
     root.dataset.menubar = settings.menubar;
+    settings.accent && settings.accent !== 'blue' ? root.dataset.accent = settings.accent : delete root.dataset.accent;
     const minimal = ctx === 'panel' && settings.menubar === 'minimal';
     if (!minimal) sideOpen = false;
     sideOpen ? root.dataset.side = '' : delete root.dataset.side;
@@ -448,32 +546,31 @@
   applySettings();
 
   // Backup: one JSON file with tasks, settings and theme
-  const THEME_KEY = 'minimal-todo-theme';
   function backupJSON() {
     let theme = null; try { theme = localStorage.getItem(THEME_KEY); } catch {}
-    return JSON.stringify({ app:'daytick', version:VERSION, exported:new Date().toISOString(), todos, settings, theme }, null, 2);
+    return JSON.stringify({ app:'today', version:VERSION, exported:new Date().toISOString(), todos, settings, theme }, null, 2);
   }
   const backupMsg = m => { $('backupMsg').textContent = m; };
   // Returns true on success; called by the Mac app too
   window.restoreBackup = text => {
-    let d; try { d = JSON.parse(text); } catch { backupMsg("That file isn't a Daytick backup."); return false; }
-    if (d?.app !== 'daytick' || !Array.isArray(d.todos)) { backupMsg("That file isn't a Daytick backup."); return false; }
+    let d; try { d = JSON.parse(text); } catch { backupMsg("That file isn't a Today backup."); return false; }
+    if (!['today', 'daytick'].includes(d?.app) || !Array.isArray(d.todos)) { backupMsg("That file isn't a Today backup."); return false; }
     todos = d.todos.filter(t => t && typeof t.text === 'string').map(t => ({
       id: t.id || crypto.randomUUID(), text: t.text, done: !!t.done, doneOn: t.done ? (t.doneOn || today()) : null,
-      addedOn: t.addedOn || today()
+      addedOn: t.addedOn || today(), ...(t.plan ? { plan: true } : {})
     }));
     if (d.settings) Object.assign(settings, d.settings);
     try {
       localStorage.setItem(SKEY, JSON.stringify(settings));
       if (d.theme) localStorage.setItem(THEME_KEY, d.theme);
     } catch {}
-    d.theme === 'light' ? document.documentElement.dataset.theme = 'light' : d.theme === 'dark' && delete document.documentElement.dataset.theme;
+    d.theme === 'dark' ? document.documentElement.dataset.theme = 'dark' : d.theme === 'light' && delete document.documentElement.dataset.theme;
     setThemeLabel(); applySettings(); update();
     backupMsg(`Restored ${todos.length} task${todos.length === 1 ? '' : 's'}.`);
     return true;
   };
   $('exportBtn').onclick = () => {
-    const json = backupJSON(), filename = `daytick-backup-${today()}.json`;
+    const json = backupJSON(), filename = `today-backup-${today()}.json`;
     const mac = window.webkit?.messageHandlers?.todo;
     if (mac) { mac.postMessage({ export: json, filename }); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([json], { type:'application/json' })), download: filename });
@@ -494,14 +591,17 @@
   window.addEventListener('storage', e => {
     if (e.key === KEY) { try { todos = JSON.parse(e.newValue) || []; } catch {} render(); }
     if (e.key === SKEY) { try { Object.assign(settings, JSON.parse(e.newValue)); } catch {} applySettings(); }
-    if (e.key === 'minimal-todo-theme') {
-      e.newValue === 'light' ? document.documentElement.dataset.theme = 'light' : delete document.documentElement.dataset.theme;
+    if (e.key === THEME_KEY) {
+      e.newValue === 'dark' ? document.documentElement.dataset.theme = 'dark' : delete document.documentElement.dataset.theme;
       setThemeLabel();
     }
   });
   // Re-render when the app regains focus, so yesterday's completed tasks archive after midnight
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); syncPlan(); } });
   render();
+  syncPlan();
+  // Check again every 30 minutes (cheap: one small local file), so a new day or a plan change shows up
+  setInterval(syncPlan, 30 * 6e4);
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 </script>
