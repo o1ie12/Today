@@ -6,7 +6,7 @@ Today was called **Daytick** until version 2.0. Updating keeps all your tasks an
 
 ## Download (Mac)
 
-1. Grab the latest **`Today-<version>.dmg`** from the [latest release](https://github.com/o1ie12/Daytick/releases/latest).
+1. Grab the latest **`Today-<version>.dmg`** from the [latest release](https://github.com/o1ie12/Today/releases/latest).
 2. Open it and drag **Today** into **Applications**.
 3. The first time you open it, macOS will block it (see below). After that it opens normally.
 
@@ -71,7 +71,7 @@ macOS asks once for permission to read the folder the file is in. Click **Allow*
 
 ## Web version
 
-Open `index.html` in any browser, or use https://o1ie12.github.io/Daytick/. In Safari, **File → Add to Dock** installs it like an app. The web version keeps its own list, separate from the Mac app, and doesn't read a plan file.
+Open `index.html` in any browser, or use https://o1ie12.github.io/Today/. In Safari, **File → Add to Dock** installs it like an app. The web version keeps its own list, separate from the Mac app, and doesn't read a plan file.
 
 ## Build it yourself
 

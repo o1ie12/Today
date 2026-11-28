@@ -28,6 +28,8 @@
   :root[data-theme=dark][data-accent=peach] { --acc:#F0A586; --tagbg:#4A3329; --tag:#F8D9C8; }
   * { box-sizing:border-box; }
   html, body { margin:0; background:var(--bg); color:var(--fg); }
+  /* Still scrolls with the trackpad, just no visible scroll bar */
+  html { scrollbar-width:none; } ::-webkit-scrollbar { display:none; width:0; height:0; }
   body { font:400 17px/1.5 var(--font); transition:background .2s, color .2s; }
   button { background:none; border:0; color:inherit; font:inherit; cursor:pointer; padding:0; }
 
@@ -238,13 +240,13 @@
       <li><b>1.1</b> · Oct 2026 — drag tasks to reorder, back up and restore your data, fonts built in so Daytick works fully offline.</li>
       <li><b>1.0</b> · Oct 2026 — first release: daily list, streak heatmap, light and dark themes, Mac app with menu bar panel.</li>
     </ul>
-    <p><a href="https://github.com/o1ie12/Daytick/releases" target="_blank" rel="noopener">check for updates →</a></p>
+    <p><a href="https://github.com/o1ie12/Today/releases" target="_blank" rel="noopener">check for updates →</a></p>
 
     <h2>about</h2>
     <p><b class="about-name">Today</b> <span id="version"></span><br>
       A minimal to-do list that brings in your plan. Tick things off, watch the days fill in.<br>
       Free and open source under the MIT license. Your tasks stay on your device.</p>
-    <p><a href="https://github.com/o1ie12/Daytick" target="_blank" rel="noopener">github.com/o1ie12/Daytick</a></p>
+    <p><a href="https://github.com/o1ie12/Today" target="_blank" rel="noopener">github.com/o1ie12/Today</a></p>
 
   </section>
 </div>
