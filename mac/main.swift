@@ -1,19 +1,18 @@
 // Today (formerly Daytick): Mac app (window + menu bar panel) around the web app in ../index.html.
 // Serves the bundled web files from a custom app:// scheme so localStorage persists.
 // The bundle ID and the app://todo origin stay the same as Daytick's, so existing tasks and history carry over.
-// app://todo/schedule.md is served from the plan file (default ~/Downloads/claude/schedule.md), and the page's
-// status (open, done, carried) is written next to it as today_status.json.
+// The page's status (open, done, carried) is written to today_status.json, by default in ~/Downloads/claude.
 import Cocoa
 import WebKit
 import Carbon.HIToolbox
 import ServiceManagement
 import UniformTypeIdentifiers
 
-// The plan file. Change it with: defaults write io.github.o1ie12.todo schedulePath /path/to/schedule.md
-var scheduleURL: URL {
-    let custom = UserDefaults.standard.string(forKey: "schedulePath")
-    let path = custom ?? NSString(string: "~/Downloads/claude/schedule.md").expandingTildeInPath
-    return URL(fileURLWithPath: NSString(string: path).expandingTildeInPath)
+// Folder for today_status.json. The setting keeps its old name (a file path inside that folder):
+// defaults write io.github.o1ie12.todo schedulePath /path/to/folder/schedule.md
+var statusDir: URL {
+    let path = UserDefaults.standard.string(forKey: "schedulePath") ?? "~/Downloads/claude/schedule.md"
+    return URL(fileURLWithPath: NSString(string: path).expandingTildeInPath).deletingLastPathComponent()
 }
 
 final class SchemeHandler: NSObject, WKURLSchemeHandler {
@@ -21,12 +20,12 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         var path = task.request.url?.path ?? "/"
         if path == "/" || path.isEmpty { path = "/index.html" }
-        let file = path == "/schedule.md" ? scheduleURL : root.appendingPathComponent(path)
+        let file = root.appendingPathComponent(path)
         guard let data = try? Data(contentsOf: file) else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
         let types = ["html": "text/html", "js": "text/javascript", "svg": "image/svg+xml",
-                     "png": "image/png", "webmanifest": "application/manifest+json", "md": "text/plain"]
+                     "png": "image/png", "webmanifest": "application/manifest+json"]
         let mime = types[file.pathExtension] ?? "application/octet-stream"
         // An HTTP-style response (status 200) so fetch() in the page sees response.ok
         task.didReceive(HTTPURLResponse(url: task.request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
@@ -179,8 +178,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if let status = body["status"] as? String { writeStatus(status) }
     }
 
-    // today_status.json sits next to schedule.md so Claude can read what got done and what piled up.
-    // Written at most once every few seconds, and only if the plan folder exists.
+    // today_status.json records what got done and what piled up.
+    // Written at most once every few seconds, and only if the folder exists.
     var pendingStatus: String?
     func writeStatus(_ json: String) {
         let first = pendingStatus == nil
@@ -189,7 +188,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             guard let text = self.pendingStatus else { return }
             self.pendingStatus = nil
-            let dir = scheduleURL.deletingLastPathComponent()
+            let dir = statusDir
             guard FileManager.default.fileExists(atPath: dir.path) else { return }
             try? text.write(to: dir.appendingPathComponent("today_status.json"), atomically: true, encoding: .utf8)
         }
@@ -284,7 +283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if popover.isShown { popover.performClose(nil); return }
         guard let button = statusItem.button else { return }
         popover.show(below: button)
-        panelWebView?.evaluateJavaScript("syncPlan(); document.getElementById('new')?.focus()")
+        panelWebView?.evaluateJavaScript("render(); document.getElementById('new')?.focus()")
     }
 
     func showMenu() {
