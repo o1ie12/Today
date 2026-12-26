@@ -124,6 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         config.websiteDataStore = .default()
         let wv = WKWebView(frame: NSRect(origin: .zero, size: size), configuration: config)
         wv.setValue(false, forKey: "drawsBackground")
+        if #available(macOS 13.3, *) { wv.isInspectable = true }  // lets Safari's Develop menu inspect the page
         wv.navigationDelegate = self
         wv.uiDelegate = self
         wv.load(URLRequest(url: URL(string: "app://todo/\(page)?ctx=\(ctx)")!))
