@@ -7,7 +7,8 @@
 <script>(()=>{try{if(localStorage.getItem('today-theme')==='dark')document.documentElement.dataset.theme='dark';const s=JSON.parse(localStorage.getItem('minimal-todo-settings')||'{}');if(s.accent&&s.accent!=='blue')document.documentElement.dataset.accent=s.accent}catch{}})()</script>
 <style>
 :root{--bg:#F6F1E6;--surface:#FFFDF8;--ink:#22302F;--ink2:#5C6866;--ink3:#8F9794;--line:rgba(34,48,47,.08);--line2:rgba(34,48,47,.15);--acc:#5E9FB3;--acct:#1F5566;--accbg:#D3E8EF;--serif:ui-serif,"New York",Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
-:root[data-theme=dark]{--bg:#1B2427;--surface:#222D31;--ink:#E4EEF1;--ink2:#A9BBC0;--ink3:#7D9298;--line:rgba(228,238,241,.08);--line2:rgba(228,238,241,.15);--acc:#B2D6E1;--acct:#CBE5ED;--accbg:#2C4148}
+:root{--hot:#C4553B}
+:root[data-theme=dark]{--hot:#E8957F;--bg:#1B2427;--surface:#222D31;--ink:#E4EEF1;--ink2:#A9BBC0;--ink3:#7D9298;--line:rgba(228,238,241,.08);--line2:rgba(228,238,241,.15);--acc:#B2D6E1;--acct:#CBE5ED;--accbg:#2C4148}
 :root[data-accent=sage]{--acc:#6E9468;--acct:#3F6339;--accbg:#DFE7D6}
 :root[data-accent=lavender]{--acc:#8B74C2;--acct:#4E3C82;--accbg:#E4DCF4}
 :root[data-accent=peach]{--acc:#E0835C;--acct:#8A3F1D;--accbg:#F8D9C8}
@@ -77,6 +78,47 @@ h2{font:400 20px var(--serif)}
 .row .x{opacity:0;color:var(--ink3);padding:0 4px}.row:hover .x{opacity:1}
 .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--ink3)}
 .dot.acc{background:var(--acc)}
+/* Live "now" panel, countdowns and the 14-day chart */
+.nowc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px;align-items:end;margin-bottom:12px}
+.clock{font:400 44px/1 var(--serif);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.clock small{font-size:18px;color:var(--ink3);margin-left:6px}
+.nextup{text-align:right}.nextup b{display:block;font-weight:500;font-size:15px}
+.cd{font:13px var(--mono);color:var(--acct);font-variant-numeric:tabular-nums}
+.tl{grid-column:1/-1;position:relative;height:34px;background:color-mix(in srgb,var(--ink) 4%,transparent);border-radius:8px;margin-top:10px}
+.tl .blk{position:absolute;top:5px;bottom:5px;border-radius:5px;background:var(--line2);overflow:hidden;white-space:nowrap;font-size:11px;line-height:24px;padding:0 6px;color:var(--ink2)}
+.tl .blk.ev{background:var(--acc);color:var(--surface)}
+.tl .blk.gone{opacity:.45}
+.tl .nowl{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--hot);border-radius:1px;transition:left 1s linear}
+.tl .nowl::before{content:"";position:absolute;top:-4px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--hot)}
+.tlx{grid-column:1/-1;display:flex;justify-content:space-between;font:11px var(--mono);color:var(--ink3)}
+.cds{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.cdt{background:var(--surface);border-radius:12px;padding:14px 16px;box-shadow:0 0 0 1px var(--line)}
+.cdt span{display:block;font-size:12px;color:var(--ink3)}
+.cdt b{display:block;font:400 34px/1.15 var(--serif);font-variant-numeric:tabular-nums}
+.cdt.near b{color:var(--acct)}.cdt.hot b{color:var(--hot)}
+.cdt .cbar{height:3px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden}.cdt .cbar i{display:block;height:100%;background:currentColor;border-radius:2px;color:var(--ink3)}
+.cdt.near .cbar i{color:var(--acc)}.cdt.hot .cbar i{color:var(--hot)}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .ln{fill:none;stroke:var(--ink3);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;opacity:.7}
+.chart .lnt{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round}
+.chart .area{fill:var(--acc);opacity:.08}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .end{fill:var(--acc)}.chart .pulse{fill:var(--acc);transform-box:fill-box;transform-origin:center;animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
+.chart .guide{stroke:var(--line2);stroke-width:1;opacity:0}.chart .hdot{fill:var(--surface);stroke:var(--acc);stroke-width:2;opacity:0}
+.chart.hov .guide,.chart.hov .hdot{opacity:1}
+.chart .tip{position:absolute;top:0;transform:translateX(-50%);background:var(--ink);color:var(--bg);font:12px var(--mono);padding:4px 8px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .12s;white-space:nowrap}
+.chart.hov .tip{opacity:1}
+.chart .xl{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--ink3);margin-top:6px}
+.anim .ln,.anim .lnt{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.1s cubic-bezier(.3,.7,.2,1) forwards}
+.anim .lnt{animation-delay:1s;animation-duration:.4s}
+.anim .area{opacity:0;animation:fade .8s .6s forwards}.anim .end{opacity:0;animation:fade .3s 1.35s forwards}
+.anim .cdt,.anim .nowc,.anim .card{animation:rise .5s cubic-bezier(.2,.7,.2,1) backwards}
+.anim .cdt:nth-child(2){animation-delay:.05s}.anim .cdt:nth-child(3){animation-delay:.1s}.anim .cdt:nth-child(4){animation-delay:.15s}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:.08}}.anim .end{animation-name:fadeFull}@keyframes fadeFull{to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.anim *,.chart .pulse{animation:none!important;stroke-dashoffset:0!important;opacity:revert}.tl .nowl{transition:none}}
 .prog{display:grid;grid-template-columns:112px 1fr;gap:24px;align-items:center;padding:4px 0}
 .ring{width:112px;height:112px;display:block}
 .ring .rt{fill:none;stroke:var(--line);stroke-width:8}.ring .rf{fill:none;stroke:var(--acc);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .4s}
@@ -214,6 +256,54 @@ const weekOf=()=>{const s=data.semester;if(!s?.start)return '';const w=Math.floo
 const areaNames=()=>[...new Set([...data.areas.map(a=>a.name),...data.events.map(e=>e.area).filter(Boolean)])];
 const monthKey=s=>s.slice(0,7);
 
+// Turn "6 PM", "3:45-5:15", "1-4 PM" into minutes after midnight; times without AM/PM before 8 count as PM
+function span(str){
+  const m=String(str||'').match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)?(?:\s*[-–]\s*(\d{1,2})(?::(\d\d))?\s*(am|pm)?)?/i);if(!m)return null;
+  const suf=(m[6]||m[3]||'').toLowerCase(),to=(h,mm,sf)=>{h=+h%12;if((sf||suf)==='pm'||(!(sf||suf)&&h<8))h+=12;return h*60+(+mm||0)};
+  const a=to(m[1],m[2],m[3]?m[3].toLowerCase():''),b=m[4]?to(m[4],m[5],m[6]?m[6].toLowerCase():''):a+60;return {a,b:b>a?b:a+60};
+}
+const TL0=7*60,TL1=23*60,pct=m=>Math.max(0,Math.min(100,(m-TL0)/(TL1-TL0)*100));
+const mins=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
+// The next timed thing: later today, or the next dated event
+function nextUp(){
+  const day=ymd(new Date()),m=mins();
+  const t=scheduleFor(day).map(x=>({...x,s:span(x.time)})).filter(x=>x.s&&x.s.a>m).sort((a,b)=>a.s.a-b.s.a)[0];
+  if(t){const d=new Date();d.setHours(0,t.s.a,0,0);return {title:t.title,at:d}}
+  const e=data.events.find(e=>e.date>day);if(!e)return null;const d=D0(e.date),s=span(e.time);if(s)d.setMinutes(s.a);else d.setHours(8);
+  return {title:e.title,at:d};
+}
+const cdText=ms=>{if(ms<=0)return 'now';const s=Math.floor(ms/1e3),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return d?`in ${d}d ${h}h`:h?`in ${h}h ${String(m).padStart(2,'0')}m`:`in ${m}m ${String(x).padStart(2,'0')}s`};
+function nowCard(){
+  const day=ymd(new Date()),items=scheduleFor(day).map(x=>({...x,s:span(x.time)})).filter(x=>x.s),m=mins(),n=nextUp();
+  const blk=items.map(x=>`<div class="blk ${x.kind==='event'?'ev':''} ${x.s.b<m?'gone':''}" style="left:${pct(x.s.a)}%;width:${Math.max(1.5,pct(x.s.b)-pct(x.s.a))}%" title="${esc(x.time)} ${esc(x.title)}">${esc(x.title)}</div>`).join('');
+  return `<div class="card nowc"><div><p class="label">Right now</p><div class="clock" id="clock"></div></div>
+  <div class="nextup">${n?`<p class="label">Next up</p><b>${esc(n.title)}</b><span class="cd" id="cd" data-at="${n.at.getTime()}"></span>`:'<p class="label">Nothing next</p>'}</div>
+  <div class="tl">${blk}<div class="nowl" id="nowl" style="left:${pct(m)}%"></div></div>
+  <div class="tlx"><span>7a</span><span>11a</span><span>3p</span><span>7p</span><span>11p</span></div></div>`;
+}
+function countdowns(){
+  const day=today(),list=(data.countdowns||[]).filter(c=>c.date>=day);if(!list.length)return '';
+  return `<div class="cds">${list.map(c=>{const n=diff(day,c.date),tot=Math.max(1,diff(c.from||'2026-12-01',c.date)),p=Math.max(2,Math.min(100,(1-n/tot)*100));
+    return `<div class="cdt ${n<=7?'hot':n<=21?'near':''}"><span>${esc(c.title)}</span><b data-count="${n}">${n}</b><span>${n===1?'day':'days'} · ${short(c.date)}</span><div class="cbar"><i style="width:${p}%"></i></div></div>`}).join('')}</div>`;
+}
+// Tasks done per day, last 14 days: smooth line, today's segment in the accent color, hover for each day
+function chartCard(day){
+  const N=14,days=[...Array(N)].map((_,i)=>addDays(day,i-N+1)),v=days.map(d=>todos.filter(t=>t.done&&t.doneOn===d).length);
+  const W=600,H=150,P=10,top=Math.max(4,...v),x=i=>P+i*(W-2*P)/(N-1),y=n=>H-P-n/top*(H-2*P),pts=v.map((n,i)=>[x(i),y(n)]);
+  const path=a=>a.map((p,i)=>{if(!i)return `M${p[0]},${p[1]}`;const p0=a[i-2]||a[i-1],p1=a[i-1],p3=a[i+1]||p;const lo=Math.min(p1[1],p[1]),hi=Math.max(p1[1],p[1]),c=v=>Math.max(lo,Math.min(hi,v));return `C${p1[0]+(p[0]-p0[0])/6},${c(p1[1]+(p[1]-p0[1])/6)} ${p[0]-(p3[0]-p1[0])/6},${c(p[1]-(p3[1]-p1[1])/6)} ${p[0]},${p[1]}`}).join('');
+  const past=path(pts.slice(0,N-1)),last=`M${pts[N-2]}L${pts[N-1]}`,area=path(pts)+`L${x(N-1)},${H-P}L${x(0)},${H-P}Z`,[ex,ey]=pts[N-1];
+  const avg=v.reduce((a,b)=>a+b,0)/N;
+  return `<div class="card"><div class="chead"><span class="label">Done per day, last 14 days</span><span class="meta">avg ${avg.toFixed(1)}</span></div>
+  <div class="chart" id="chart" data-v="${v.join(',')}" data-d="${days.join(',')}">
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tasks done per day for the last 14 days, ${v[N-1]} today">
+  ${[0,.5,1].map(f=>`<line class="gl" x1="${P}" x2="${W-P}" y1="${y(top*f)}" y2="${y(top*f)}"/>`).join('')}
+  <path class="area" d="${area}"/><path class="ln" d="${past}" style="--len:2000"/><path class="lnt" d="${last}" style="--len:200"/>
+  <circle class="pulse" cx="${ex}" cy="${ey}" r="6"/><circle class="end" cx="${ex}" cy="${ey}" r="6"/>
+  <line class="guide" id="cg" y1="${P}" y2="${H-P}"/><circle class="hdot" id="ch" r="5"/></svg>
+  <div class="tip" id="ct"></div>
+  <div class="xl"><span>${short(days[0])}</span><span>${short(days[7])}</span><span>Today</span></div></div></div>`;
+}
+
 /* ---- Views ---- */
 let view=localStorage.getItem('today-dash-view')||'today',weekStart=monday(today()),filter='All';
 const VIEWS=[['today','Today'],['week','Week'],['areas','Areas'],['deadlines','Deadlines'],['goals','Goals'],['review','Review']];
@@ -267,12 +357,8 @@ function vToday(){
   const bars=(l,v,m,r)=>`<div><div class="pbh"><span>${l}</span><span class="meta">${r}</span></div><div class="pbt"><i style="width:${m?Math.max(0,Math.min(100,v/m*100)):0}%"></i></div></div>`;
   return `<div class="top"><div><p class="eyebrow">${fmt(day,{weekday:'long'})} · ${weekOf()}</p><h1>${fmt(day,{month:'long',day:'numeric'})}</h1></div>${strip(day)}</div>
   <div class="one"><span class="label">This week</span><input id="one" value="${esc(one)}" placeholder="The one thing that matters most this week" aria-label="The one thing this week"></div>
-  <div class="stats">
-    <div class="stat"><span>Done today</span><b>${done}</b><span>of ${a.length} tasks</span></div>
-    <div class="stat"><span>This week</span><b>${doneWeek}</b><span>tasks done</span></div>
-    <div class="stat"><span>Carried over</span><b>${carried.length}</b><span>${carried.length?(n=>'oldest '+n+(n===1?' day':' days'))(Math.max(...carried.map(t=>diff(t.addedOn,day)))):'nothing waiting'}</span></div>
-    <div class="stat"><span>Next deadline</span><b>${next?Math.max(0,diff(day,next.date)):'–'}</b><span>${next?'days · '+esc(next.title):'none set'}</span></div>
-  </div>
+  ${nowCard()}
+  ${countdowns()}
   <div class="grid2">
     <div class="col"><div class="card"><div class="chead"><span class="label">Tasks</span><span class="meta">${done}/${a.length}</span></div>
       <div class="list">${carried.length?`<p class="sub">Carried over</p>${carried.map(taskRow).join('')}<p class="sub">Today</p>`:''}${fresh.map(taskRow).join('')||'<p class="empty">Nothing yet. Add a task below.</p>'}</div>
@@ -281,9 +367,9 @@ function vToday(){
     ${heatCard(day)}
     </div>
     <div class="col">
-      <div class="card"><div class="chead"><span class="label">Progress</span></div><div class="prog">${ring(done,a.length)}<div class="bars">${bars('Today',done,a.length,done+' of '+a.length)}${bars('Week',doneWeek,doneWeek+a.filter(t=>!t.done).length,doneWeek+' done, '+a.filter(t=>!t.done).length+' open')}${bars('Semester',diff(data.semester.start,day),diff(data.semester.start,data.semester.end),weekOf())}</div></div></div>
+      ${chartCard(day)}
       <div class="card"><div class="chead"><span class="label">On today</span><span class="meta">${sched.length||''}</span></div>${sched.length?sched.map(s=>`<div class="row"><time>${esc(s.time||'')}</time><span>${s.kind==='event'?'<span class="dot acc"></span>':''}${esc(s.title)}</span><span class="left">${esc(s.area||'')}</span></div>`).join(''):'<p class="empty">Nothing scheduled.</p>'}</div>
-      <div class="card"><div class="chead"><span class="label">Coming up</span><button class="link" data-view="deadlines">All</button></div>${upcoming(5).map(e=>evRow(e)).join('')||'<p class="empty">No upcoming events.</p>'}</div>
+      <div class="card"><div class="chead"><span class="label">Coming up</span><button class="link" data-view="deadlines">All</button></div>${upcoming(4).map(e=>evRow(e)).join('')||'<p class="empty">No upcoming events.</p>'}</div>
     </div>
   </div>`;
 }
@@ -364,12 +450,15 @@ function vReview(){
   </div>`;
 }
 
+let shown='';
 function render(){
   if(!data)return;
   loadTodos();nav();
   const y=scrollY,f=document.activeElement?.id;
-  $('view').innerHTML={today:vToday,week:vWeek,areas:vAreas,deadlines:vDeadlines,goals:vGoals,review:vReview}[view]();
+  const v=$('view');v.classList.toggle('anim',view==='today'&&shown!=='today');shown=view;
+  v.innerHTML={today:vToday,week:vWeek,areas:vAreas,deadlines:vDeadlines,goals:vGoals,review:vReview}[view]();
   if(f&&$(f)&&f!=='one'){$(f).focus()}
+  live();countUp();
   scrollTo(0,y);
   const sn=document.querySelector('.strip .now');if(sn){const st=sn.parentElement;st.scrollLeft=Math.max(0,sn.offsetLeft-st.offsetLeft-st.clientWidth+sn.offsetWidth+8)}
 }
@@ -410,6 +499,27 @@ window.addEventListener('storage',e=>{
 });
 window.addEventListener('focus',()=>refresh());
 setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,textarea,select,[contenteditable]'))refresh()},20000);
+// Live parts: clock, countdown and the now line move every second without redrawing the page
+function live(){
+  const c=$('clock');if(c){const d=new Date(),t=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).split(' ');c.innerHTML=`${t[0]}<small>${t[1]} · ${d.toLocaleDateString('en-US',{weekday:'short'})}</small>`}
+  const cd=$('cd');if(cd){const ms=+cd.dataset.at-Date.now();cd.textContent=cdText(ms);if(ms<=0)render()}
+  const nl=$('nowl');if(nl)nl.style.left=pct(mins())+'%';
+}
+setInterval(live,1000);
+// Countdown numbers roll up from 0 when Today opens
+function countUp(){
+  if(!$('view').classList.contains('anim')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  document.querySelectorAll('[data-count]').forEach(el=>{const n=+el.dataset.count,t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/900);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
+}
+// Chart hover: guide line, dot and a label for the nearest day
+document.addEventListener('mousemove',e=>{
+  const ch=e.target.closest?.('#chart');const old=document.querySelector('.chart.hov');if(!ch){old?.classList.remove('hov');return}
+  const svg=ch.querySelector('svg'),r=svg.getBoundingClientRect(),v=ch.dataset.v.split(',').map(Number),ds=ch.dataset.d.split(','),N=v.length;
+  const W=600,H=150,P=10,top=Math.max(4,...v),i=Math.max(0,Math.min(N-1,Math.round(((e.clientX-r.left)/r.width*W-P)/((W-2*P)/(N-1))))),cx=P+i*(W-2*P)/(N-1),cy=H-P-v[i]/top*(H-2*P);
+  $('cg').setAttribute('x1',cx);$('cg').setAttribute('x2',cx);$('ch').setAttribute('cx',cx);$('ch').setAttribute('cy',cy);
+  const tip=$('ct');tip.textContent=`${i===N-1?'Today':fmt(ds[i],{weekday:'short',month:'short',day:'numeric'})}: ${v[i]} done`;tip.style.left=Math.max(50,Math.min(r.width-50,cx/W*r.width))+'px';tip.style.top=Math.max(-8,cy/H*r.height-34)+'px';
+  ch.classList.add('hov');
+});
 let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();render()}},60000);
 refresh(true);
 </script>
