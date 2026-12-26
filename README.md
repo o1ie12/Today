@@ -70,3 +70,7 @@ Needs Xcode Command Line Tools (`xcode-select --install`).
 ## License
 
 MIT: free to use, change and share.
+
+## Dashboard (3.0)
+
+A second window for the semester: Today, Week, Areas, Deadlines, Goals and Review. Open it from the menu bar icon (right-click, Open Dashboard), the "dashboard" link, or ⌘D. Tasks are shared with the menu bar list. Events, areas, goals, monthly numbers and reviews are saved to `today_dashboard.json` in the same folder as `today_status.json`, so they can be edited by hand (or by Claude) and the window picks up changes within about 20 seconds.
