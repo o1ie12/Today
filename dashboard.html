@@ -101,7 +101,7 @@ h2{font:400 20px var(--serif)}
 .chart{position:relative}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .chart .ln{fill:none;stroke:var(--ink3);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;opacity:.7}
-.chart .lnt{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round}
+.chart .lnt{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 6}
 .chart .area{fill:var(--acc);opacity:.08}
 .chart .gl{stroke:var(--line);stroke-width:1}
 .chart .end{fill:var(--acc)}.chart .pulse{fill:var(--acc);transform-box:fill-box;transform-origin:center;animation:pulse 2.4s ease-out infinite}
@@ -111,14 +111,15 @@ h2{font:400 20px var(--serif)}
 .chart .tip{position:absolute;top:0;transform:translateX(-50%);background:var(--ink);color:var(--bg);font:12px var(--mono);padding:4px 8px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .12s;white-space:nowrap}
 .chart.hov .tip{opacity:1}
 .chart .xl{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--ink3);margin-top:6px}
-.anim .ln,.anim .lnt{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.1s cubic-bezier(.3,.7,.2,1) forwards}
-.anim .lnt{animation-delay:1s;animation-duration:.4s}
+.anim .ln{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.1s cubic-bezier(.3,.7,.2,1) forwards}
+.anim .lnt{opacity:0;animation:fadeFull .4s 1s forwards}
 .anim .area{opacity:0;animation:fade .8s .6s forwards}.anim .end{opacity:0;animation:fade .3s 1.35s forwards}
 .anim .cdt,.anim .nowc,.anim .card{animation:rise .5s cubic-bezier(.2,.7,.2,1) backwards}
 .anim .cdt:nth-child(2){animation-delay:.05s}.anim .cdt:nth-child(3){animation-delay:.1s}.anim .cdt:nth-child(4){animation-delay:.15s}
 @keyframes draw{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:.08}}.anim .end{animation-name:fadeFull}@keyframes fadeFull{to{opacity:1}}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.anim *,.chart .pulse{animation:none!important;stroke-dashoffset:0!important;opacity:revert}.tl .nowl{transition:none}}
+.act{display:flex;flex-wrap:wrap;gap:20px 36px;margin-bottom:12px}.act>div{flex:1 1 300px;min-width:0}.act>div:last-child{flex:0 0 auto}
 .prog{display:grid;grid-template-columns:112px 1fr;gap:24px;align-items:center;padding:4px 0}
 .ring{width:112px;height:112px;display:block}
 .ring .rt{fill:none;stroke:var(--line);stroke-width:8}.ring .rf{fill:none;stroke:var(--acc);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .4s}
@@ -291,7 +292,7 @@ function chartCard(day){
   const N=14,days=[...Array(N)].map((_,i)=>addDays(day,i-N+1)),v=days.map(d=>todos.filter(t=>t.done&&t.doneOn===d).length);
   const W=600,H=150,P=10,top=Math.max(4,...v),x=i=>P+i*(W-2*P)/(N-1),y=n=>H-P-n/top*(H-2*P),pts=v.map((n,i)=>[x(i),y(n)]);
   const path=a=>a.map((p,i)=>{if(!i)return `M${p[0]},${p[1]}`;const p0=a[i-2]||a[i-1],p1=a[i-1],p3=a[i+1]||p;const lo=Math.min(p1[1],p[1]),hi=Math.max(p1[1],p[1]),c=v=>Math.max(lo,Math.min(hi,v));return `C${p1[0]+(p[0]-p0[0])/6},${c(p1[1]+(p[1]-p0[1])/6)} ${p[0]-(p3[0]-p1[0])/6},${c(p[1]-(p3[1]-p1[1])/6)} ${p[0]},${p[1]}`}).join('');
-  const past=path(pts.slice(0,N-1)),last=`M${pts[N-2]}L${pts[N-1]}`,area=path(pts)+`L${x(N-1)},${H-P}L${x(0)},${H-P}Z`,[ex,ey]=pts[N-1];
+  const full=path(pts),cut=full.lastIndexOf('C'),past=full.slice(0,cut),last=`M${pts[N-2]}`+full.slice(cut),area=path(pts)+`L${x(N-1)},${H-P}L${x(0)},${H-P}Z`,[ex,ey]=pts[N-1];
   const avg=v.reduce((a,b)=>a+b,0)/N;
   return `<div class="card"><div class="chead"><span class="label">Done per day, last 14 days</span><span class="meta">avg ${avg.toFixed(1)}</span></div>
   <div class="chart" id="chart" data-v="${v.join(',')}" data-d="${days.join(',')}">
@@ -304,6 +305,8 @@ function chartCard(day){
   <div class="xl"><span>${short(days[0])}</span><span>${short(days[7])}</span><span>Today</span></div></div></div>`;
 }
 
+const bare=h=>h.replace(/^<div class="card">/,'<div>');
+const activityCard=day=>`<div class="card act">${bare(chartCard(day))}${bare(heatCard(day))}</div>`;
 /* ---- Views ---- */
 let view=localStorage.getItem('today-dash-view')||'today',weekStart=monday(today()),filter='All';
 const VIEWS=[['today','Today'],['week','Week'],['areas','Areas'],['deadlines','Deadlines'],['goals','Goals'],['review','Review']];
@@ -359,15 +362,14 @@ function vToday(){
   <div class="one"><span class="label">This week</span><input id="one" value="${esc(one)}" placeholder="The one thing that matters most this week" aria-label="The one thing this week"></div>
   ${nowCard()}
   ${countdowns()}
+  ${activityCard(day)}
   <div class="grid2">
     <div class="col"><div class="card"><div class="chead"><span class="label">Tasks</span><span class="meta">${done}/${a.length}</span></div>
       <div class="list">${carried.length?`<p class="sub">Carried over</p>${carried.map(taskRow).join('')}<p class="sub">Today</p>`:''}${fresh.map(taskRow).join('')||'<p class="empty">Nothing yet. Add a task below.</p>'}</div>
       <form class="add" id="addTask"><input id="newTask" placeholder="Add a task" aria-label="New task" autocomplete="off"><button class="btn">Add</button></form>
     </div>
-    ${heatCard(day)}
     </div>
     <div class="col">
-      ${chartCard(day)}
       <div class="card"><div class="chead"><span class="label">On today</span><span class="meta">${sched.length||''}</span></div>${sched.length?sched.map(s=>`<div class="row"><time>${esc(s.time||'')}</time><span>${s.kind==='event'?'<span class="dot acc"></span>':''}${esc(s.title)}</span><span class="left">${esc(s.area||'')}</span></div>`).join(''):'<p class="empty">Nothing scheduled.</p>'}</div>
       <div class="card"><div class="chead"><span class="label">Coming up</span><button class="link" data-view="deadlines">All</button></div>${upcoming(4).map(e=>evRow(e)).join('')||'<p class="empty">No upcoming events.</p>'}</div>
     </div>
@@ -517,7 +519,7 @@ document.addEventListener('mousemove',e=>{
   const svg=ch.querySelector('svg'),r=svg.getBoundingClientRect(),v=ch.dataset.v.split(',').map(Number),ds=ch.dataset.d.split(','),N=v.length;
   const W=600,H=150,P=10,top=Math.max(4,...v),i=Math.max(0,Math.min(N-1,Math.round(((e.clientX-r.left)/r.width*W-P)/((W-2*P)/(N-1))))),cx=P+i*(W-2*P)/(N-1),cy=H-P-v[i]/top*(H-2*P);
   $('cg').setAttribute('x1',cx);$('cg').setAttribute('x2',cx);$('ch').setAttribute('cx',cx);$('ch').setAttribute('cy',cy);
-  const tip=$('ct');tip.textContent=`${i===N-1?'Today':fmt(ds[i],{weekday:'short',month:'short',day:'numeric'})}: ${v[i]} done`;tip.style.left=Math.max(50,Math.min(r.width-50,cx/W*r.width))+'px';tip.style.top=Math.max(-8,cy/H*r.height-34)+'px';
+  const tip=$('ct');tip.textContent=`${i===N-1?'Today so far':fmt(ds[i],{weekday:'short',month:'short',day:'numeric'})}: ${v[i]} done`;tip.style.left=Math.max(50,Math.min(r.width-50,cx/W*r.width))+'px';tip.style.top=Math.max(-8,cy/H*r.height-34)+'px';
   ch.classList.add('hov');
 });
 let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();render()}},60000);
