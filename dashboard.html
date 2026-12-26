@@ -57,7 +57,7 @@ h2{font:400 20px var(--serif)}
 .card .list{border-top:0}
 .task{display:grid;grid-template-columns:30px 1fr auto;align-items:start;padding:11px 0;border-bottom:1px solid var(--line)}
 .task:last-child{border-bottom:0}
-.check{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink3);display:grid;place-items:center;margin-top:1px;transition:background .15s,border-color .15s}
+.check{padding:0;flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink3);display:grid;place-items:center;margin-top:1px;transition:background .15s,border-color .15s}
 .check:hover{border-color:var(--acc)}
 .check svg{width:11px;height:11px;opacity:0;stroke:var(--surface)}
 .done .check{background:var(--acc);border-color:var(--acc)}.done .check svg{opacity:1}
@@ -93,7 +93,11 @@ h2{font:400 20px var(--serif)}
 .wi.ev{color:var(--acct)}
 .wi.dn{color:var(--ink3);text-decoration:line-through;text-decoration-color:var(--line2)}
 .nav2{display:flex;gap:4px}
-.strip{display:flex;gap:4px;padding:2px;flex:0 0 auto;max-width:100%}
+.top:has(.strip){flex-wrap:nowrap}.top:has(.strip)>div:first-child{flex:0 0 auto}
+/* Only the day strip scrolls sideways, like the winter break dashboard */
+.strip{display:flex;gap:4px;padding:2px 2px 6px;overflow-x:auto;min-width:0;flex:0 1 auto}
+.strip::-webkit-scrollbar{height:4px}.strip::-webkit-scrollbar-thumb{background:var(--line2);border-radius:2px}
+.strip .gap{flex:0 0 1px;background:var(--line2);margin:10px 4px}
 .strip button{flex:0 0 46px;padding:8px 0 10px;border-radius:10px;text-align:center;position:relative}
 .strip button:hover{background:var(--line)}
 .strip .now{background:var(--surface);box-shadow:0 0 0 1px var(--line2)}
@@ -236,10 +240,10 @@ function evRow(e,showDel){
 }
 function ring(done,total){const R=46,C=2*Math.PI*R,f=total?done/total:0;return `<svg viewBox="0 0 112 112" class="ring" role="img" aria-label="${Math.round(f*100)}% done"><circle cx="56" cy="56" r="${R}" class="rt"/><circle cx="56" cy="56" r="${R}" class="rf" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}" transform="rotate(-90 56 56)"/><text x="56" y="56" text-anchor="middle" dominant-baseline="central">${done}/${total}</text></svg>`}
 
-// This week next to the date: how much got done each day, and a dot for days with events
+// This week and next next to the date (only this strip scrolls sideways): how much got done each day, and a dot for days with events
 function strip(day){
-  const wk=monday(day),days=[...Array(7)].map((_,i)=>addDays(wk,i)),counts=days.map(d=>todos.filter(t=>t.done&&t.doneOn===d).length),best=Math.max(...counts,1);
-  return `<div class="strip" role="list">${days.map((d,i)=>`<button role="listitem" data-weekof="${d}" class="${d===day?'now':d<day?'past':''}" aria-label="${fmt(d,{weekday:'long',month:'long',day:'numeric'})}">${data.events.some(e=>e.date===d)?'<span class="ev"></span>':''}<em>${fmt(d,{weekday:'short'}).slice(0,2)}</em><b>${fmt(d,{day:'numeric'})}</b><div class="bar"><i style="width:${counts[i]/best*100}%"></i></div></button>`).join('')}</div>`;
+  const wk=monday(day),days=[...Array(14)].map((_,i)=>addDays(wk,i)),counts=days.map(d=>todos.filter(t=>t.done&&t.doneOn===d).length),best=Math.max(...counts,1);
+  return `<div class="strip" role="list">${days.map((d,i)=>`${i===7?'<span class="gap"></span>':''}<button role="listitem" data-weekof="${d}" class="${d===day?'now':d<day?'past':''}" aria-label="${fmt(d,{weekday:'long',month:'long',day:'numeric'})}">${data.events.some(e=>e.date===d)?'<span class="ev"></span>':''}<em>${fmt(d,{weekday:'short'}).slice(0,2)}</em><b>${fmt(d,{day:'numeric'})}</b><div class="bar"><i style="width:${counts[i]/best*100}%"></i></div></button>`).join('')}</div>`;
 }
 // Activity grid: one square per day for the last 20 weeks, darker = more tasks done
 function heatCard(day){
@@ -367,6 +371,7 @@ function render(){
   $('view').innerHTML={today:vToday,week:vWeek,areas:vAreas,deadlines:vDeadlines,goals:vGoals,review:vReview}[view]();
   if(f&&$(f)&&f!=='one'){$(f).focus()}
   scrollTo(0,y);
+  const sn=document.querySelector('.strip .now');if(sn){const st=sn.parentElement;st.scrollLeft=Math.max(0,sn.offsetLeft-st.offsetLeft-st.clientWidth+sn.offsetWidth+8)}
 }
 
 /* ---- Events ---- */
