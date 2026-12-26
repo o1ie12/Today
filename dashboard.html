@@ -92,9 +92,10 @@ h2{font:400 20px var(--serif)}
 .wi.ev{color:var(--acct)}
 .wi.dn{color:var(--ink3);text-decoration:line-through;text-decoration-color:var(--line2)}
 .nav2{display:flex;gap:4px}
-.strip{display:flex;gap:4px;overflow-x:auto;padding:2px;min-width:0;flex:0 1 auto;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
-.top:has(.strip){flex-wrap:nowrap}.top:has(.strip)>div:first-child{flex:0 0 auto}
-@media(max-width:980px){.top:has(.strip){flex-wrap:wrap}}
+.wrap{container-type:inline-size}
+.strip{display:flex;gap:4px;padding:2px}
+/* Show next week only when both weeks fit whole; never cut a day off */
+@container (max-width:1060px){.strip .wk2,.strip .gap{display:none}}
 .strip button{flex:0 0 46px;padding:8px 0 10px;border-radius:10px;text-align:center;position:relative}
 .strip button:hover{background:var(--line)}
 .strip .now{background:var(--surface);box-shadow:0 0 0 1px var(--line2)}
@@ -239,7 +240,7 @@ function ring(done,total){const R=46,C=2*Math.PI*R,f=total?done/total:0;return `
 // Two weeks of days next to the date: this week and next, each with how much got done and a dot for events
 function strip(day){
   const wk=monday(day),days=[...Array(14)].map((_,i)=>addDays(wk,i)),counts=days.map(d=>todos.filter(t=>t.done&&t.doneOn===d).length),best=Math.max(...counts,1);
-  return `<div class="strip" role="list">${days.map((d,i)=>`${i===7?'<span class="gap"></span>':''}<button role="listitem" data-weekof="${d}" class="${d===day?'now':d<day?'past':''}" aria-label="${fmt(d,{weekday:'long',month:'long',day:'numeric'})}">${data.events.some(e=>e.date===d)?'<span class="ev"></span>':''}<em>${fmt(d,{weekday:'short'}).slice(0,2)}</em><b>${fmt(d,{day:'numeric'})}</b><div class="bar"><i style="width:${counts[i]/best*100}%"></i></div></button>`).join('')}</div>`;
+  return `<div class="strip" role="list">${days.map((d,i)=>`${i===7?'<span class="gap"></span>':''}<button role="listitem" data-weekof="${d}" class="${d===day?'now':d<day?'past':''}${i>6?' wk2':''}" aria-label="${fmt(d,{weekday:'long',month:'long',day:'numeric'})}">${data.events.some(e=>e.date===d)?'<span class="ev"></span>':''}<em>${fmt(d,{weekday:'short'}).slice(0,2)}</em><b>${fmt(d,{day:'numeric'})}</b><div class="bar"><i style="width:${counts[i]/best*100}%"></i></div></button>`).join('')}</div>`;
 }
 // Activity grid: one square per day for the last 20 weeks, darker = more tasks done
 function heatCard(day){
@@ -266,7 +267,7 @@ function vToday(){
   <div class="stats">
     <div class="stat"><span>Done today</span><b>${done}</b><span>of ${a.length} tasks</span></div>
     <div class="stat"><span>This week</span><b>${doneWeek}</b><span>tasks done</span></div>
-    <div class="stat"><span>Carried over</span><b>${carried.length}</b><span>${carried.length?'oldest '+Math.max(...carried.map(t=>diff(t.addedOn,day)))+' days':'nothing waiting'}</span></div>
+    <div class="stat"><span>Carried over</span><b>${carried.length}</b><span>${carried.length?(n=>'oldest '+n+(n===1?' day':' days'))(Math.max(...carried.map(t=>diff(t.addedOn,day)))):'nothing waiting'}</span></div>
     <div class="stat"><span>Next deadline</span><b>${next?Math.max(0,diff(day,next.date)):'–'}</b><span>${next?'days · '+esc(next.title):'none set'}</span></div>
   </div>
   <div class="grid2">
