@@ -92,8 +92,7 @@ h2{font:400 20px var(--serif)}
 .wi.ev{color:var(--acct)}
 .wi.dn{color:var(--ink3);text-decoration:line-through;text-decoration-color:var(--line2)}
 .nav2{display:flex;gap:4px}
-.strip{display:flex;gap:4px;padding:2px;flex:0 0 auto}
-.strip.one .wk2,.strip.one .gap{display:none}
+.strip{display:flex;gap:4px;padding:2px;flex:0 0 auto;max-width:100%}
 .strip button{flex:0 0 46px;padding:8px 0 10px;border-radius:10px;text-align:center;position:relative}
 .strip button:hover{background:var(--line)}
 .strip .now{background:var(--surface);box-shadow:0 0 0 1px var(--line2)}
@@ -236,10 +235,10 @@ function evRow(e,showDel){
 }
 function ring(done,total){const R=46,C=2*Math.PI*R,f=total?done/total:0;return `<svg viewBox="0 0 112 112" class="ring" role="img" aria-label="${Math.round(f*100)}% done"><circle cx="56" cy="56" r="${R}" class="rt"/><circle cx="56" cy="56" r="${R}" class="rf" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}" transform="rotate(-90 56 56)"/><text x="56" y="56" text-anchor="middle" dominant-baseline="central">${done}/${total}</text></svg>`}
 
-// Two weeks of days next to the date: this week and next, each with how much got done and a dot for events
+// This week next to the date: how much got done each day, and a dot for days with events
 function strip(day){
-  const wk=monday(day),days=[...Array(14)].map((_,i)=>addDays(wk,i)),counts=days.map(d=>todos.filter(t=>t.done&&t.doneOn===d).length),best=Math.max(...counts,1);
-  return `<div class="strip" role="list">${days.map((d,i)=>`${i===7?'<span class="gap"></span>':''}<button role="listitem" data-weekof="${d}" class="${d===day?'now':d<day?'past':''}${i>6?' wk2':''}" aria-label="${fmt(d,{weekday:'long',month:'long',day:'numeric'})}">${data.events.some(e=>e.date===d)?'<span class="ev"></span>':''}<em>${fmt(d,{weekday:'short'}).slice(0,2)}</em><b>${fmt(d,{day:'numeric'})}</b><div class="bar"><i style="width:${counts[i]/best*100}%"></i></div></button>`).join('')}</div>`;
+  const wk=monday(day),days=[...Array(7)].map((_,i)=>addDays(wk,i)),counts=days.map(d=>todos.filter(t=>t.done&&t.doneOn===d).length),best=Math.max(...counts,1);
+  return `<div class="strip" role="list">${days.map((d,i)=>`<button role="listitem" data-weekof="${d}" class="${d===day?'now':d<day?'past':''}" aria-label="${fmt(d,{weekday:'long',month:'long',day:'numeric'})}">${data.events.some(e=>e.date===d)?'<span class="ev"></span>':''}<em>${fmt(d,{weekday:'short'}).slice(0,2)}</em><b>${fmt(d,{day:'numeric'})}</b><div class="bar"><i style="width:${counts[i]/best*100}%"></i></div></button>`).join('')}</div>`;
 }
 // Activity grid: one square per day for the last 20 weeks, darker = more tasks done
 function heatCard(day){
@@ -367,15 +366,7 @@ function render(){
   $('view').innerHTML={today:vToday,week:vWeek,areas:vAreas,deadlines:vDeadlines,goals:vGoals,review:vReview}[view]();
   if(f&&$(f)&&f!=='one'){$(f).focus()}
   scrollTo(0,y);
-  fitStrip();
 }
-// Show next week only when both weeks fit whole next to the date; never cut a day off
-function fitStrip(){
-  const st=document.querySelector('.strip');if(!st)return;
-  const top=st.parentElement,head=top.firstElementChild,room=top.clientWidth-head.offsetWidth-24;
-  st.classList.remove('one');if(st.scrollWidth>room)st.classList.add('one');
-}
-addEventListener('resize',fitStrip);
 
 /* ---- Events ---- */
 document.addEventListener('click',e=>{
