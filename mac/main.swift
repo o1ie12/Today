@@ -113,7 +113,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var statusItem: NSStatusItem!
     var popover: MenuPanel!
     var window: NSWindow!
-    var dashWindow: NSWindow?
     var hotKey: EventHotKeyRef?
 
     // Each view gets its own web view; they share one data store, and the page
@@ -151,8 +150,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         window.titlebarAppearsTransparent = true
         window.backgroundColor = NSColor(red: 0xF6/255, green: 0xF1/255, blue: 0xE6/255, alpha: 1)
         window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 340, height: 400)
-        window.contentView = makeWebView(size: window.frame.size, ctx: "window")
+        window.minSize = NSSize(width: 480, height: 480)
+        window.contentView = makeWebView(size: window.frame.size, ctx: "dash", page: "dashboard.html")
         window.setFrameAutosaveName("MainWindow")
         if !window.setFrameUsingName("MainWindow") { window.center() }
         applyDockPolicy()
@@ -209,26 +208,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         catch { alert("Couldn't save the dashboard", error.localizedDescription) }
     }
 
-    // The dashboard: a second window with the semester view, sharing tasks with the panel and main window
-    @objc func showDashboard() {
-        popover.performClose(nil)
-        if dashWindow == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 820),
-                             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-                             backing: .buffered, defer: false)
-            w.title = "Dashboard"
-            w.titlebarAppearsTransparent = true
-            w.backgroundColor = NSColor(red: 0xF6/255, green: 0xF1/255, blue: 0xE6/255, alpha: 1)
-            w.isReleasedWhenClosed = false
-            w.minSize = NSSize(width: 480, height: 480)
-            w.contentView = makeWebView(size: w.frame.size, ctx: "dash", page: "dashboard.html")
-            w.setFrameAutosaveName("DashboardWindow")
-            if !w.setFrameUsingName("DashboardWindow") { w.center() }
-            dashWindow = w
-        }
-        dashWindow?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-    }
+    // The app window is the dashboard; the menu bar panel is the quick task list
+    @objc func showDashboard() { showWindow() }
 
     // Backups use native Save/Open dialogs; the page builds and restores the JSON.
     func saveBackup(_ json: String, name: String?, from wv: WKWebView?) {
@@ -258,7 +239,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         confirm.addButton(withTitle: "Cancel")
         guard confirm.runModal() == .alertFirstButtonReturn else { return }
         // Restore in the window's page; the storage event syncs the menu bar panel
-        let target = window.contentView as? WKWebView ?? wv
+        let target = panelWebView ?? wv
         target?.callAsyncJavaScript("return restoreBackup(text)", arguments: ["text": text], in: nil, in: .page) { result in
             if case .success(let ok) = result, ok as? Bool == false {
                 self.alert("That file isn't a Today backup", "Choose a file saved with “save backup”.")
@@ -281,6 +262,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         // Switching to .accessory hides the app's windows; bring the window back if it was open
         if window.isVisible { DispatchQueue.main.async { self.window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) } }
     }
+
+    // If a page's web process is ended (memory pressure, sleep), load it again instead of staying blank
+    func webViewWebContentProcessDidTerminate(_ wv: WKWebView) { wv.reload() }
 
     // Links to the web (About, Updates) open in the default browser
     func webView(_ wv: WKWebView, decidePolicyFor action: WKNavigationAction,
@@ -305,6 +289,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     @objc func showWindow() {
         popover.performClose(nil)
+        // Reopening after a close reloads the page, so it's never blank or stale
+        if !window.isVisible { (window.contentView as? WKWebView)?.reload() }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -324,8 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     func showMenu() {
         let menu = NSMenu()
-        menu.addItem(withTitle: "Open Today", action: #selector(showWindow), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Open Dashboard", action: #selector(showDashboard), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Open Dashboard", action: #selector(showWindow), keyEquivalent: "").target = self
         let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
@@ -370,7 +355,6 @@ app.delegate = delegate
 let mainMenu = NSMenu(), appItem = NSMenuItem(), editItem = NSMenuItem(), windowItem = NSMenuItem()
 mainMenu.addItem(appItem); mainMenu.addItem(editItem); mainMenu.addItem(windowItem)
 let appMenu = NSMenu(); appItem.submenu = appMenu
-appMenu.addItem(withTitle: "Open Dashboard", action: #selector(AppDelegate.showDashboard), keyEquivalent: "d").target = delegate
 appMenu.addItem(withTitle: "Hide Today", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
 appMenu.addItem(withTitle: "Quit Today", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 let windowMenu = NSMenu(title: "Window"); windowItem.submenu = windowMenu

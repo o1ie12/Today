@@ -73,4 +73,4 @@ MIT: free to use, change and share.
 
 ## Dashboard (3.0)
 
-A second window for the semester: Today, Week, Areas, Deadlines, Goals and Review. Open it from the menu bar icon (right-click, Open Dashboard), the "dashboard" link, or ⌘D. Tasks are shared with the menu bar list. Events, areas, goals, monthly numbers and reviews are saved to `today_dashboard.json` in the same folder as `today_status.json`, so they can be edited by hand (or by Claude) and the window picks up changes within about 20 seconds.
+The app window is now the semester dashboard: Today, Week, Areas, Deadlines, Goals and Review. Click the app (or the "dashboard" link in the menu bar panel) to open it; the menu bar panel stays the quick task list. Tasks are shared with the menu bar list. Events, areas, goals, monthly numbers and reviews are saved to `today_dashboard.json` in the same folder as `today_status.json`, so they can be edited by hand (or by Claude) and the window picks up changes within about 20 seconds.

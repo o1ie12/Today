@@ -172,7 +172,7 @@
       <form id="f"><input id="new" placeholder="What’s next?" autocomplete="off" autofocus></form>
       <ul id="list"></ul>
       <div class="count" id="count"></div>
-      <div class="links"><button class="settings-link" id="openSettings">settings</button><button class="settings-link" id="openDash">dashboard ↗</button><button class="settings-link panel-only" id="openApp">open today ↗</button></div>
+      <div class="links"><button class="settings-link" id="openSettings">settings</button><button class="settings-link panel-only" id="openApp">dashboard ↗</button></div>
     </section>
     <aside>
       <div class="streak">
@@ -221,7 +221,7 @@
 
     <h2>updates</h2>
     <ul class="changelog">
-      <li><b>3.0</b> · Dec 2026: a dashboard for the semester: this week, deadlines, areas, goals, monthly numbers and a Sunday review, in its own window. Tasks stay shared with the menu bar.</li>
+      <li><b>3.0</b> · Dec 2026: opening the app now shows a dashboard for the semester: this week, deadlines, areas, goals, monthly numbers and a Sunday review. The menu bar keeps the quick task list, and both share the same tasks.</li>
       <li><b>2.1</b> · Dec 2026: simpler. Nothing gets added to your list automatically, and a cleaner, more formal typeface style.</li>
       <li><b>2.0</b> · Nov 2026 — Daytick is now Today: a new blue-on-cream look, your plan from schedule.md added each morning with a plan tag, a tomorrow peek, a load line, accent colors and a day-start setting.</li>
       <li><b>1.3</b> · Oct 2026 — unfinished tasks carry over with a small ↻ tag showing how many days they've been waiting.</li>
@@ -490,7 +490,6 @@
   $('version').textContent = 'v' + VERSION;
   $('openSettings').onclick = () => showSettings(true);
   $('closeSettings').onclick = () => showSettings(false);
-  $('openDash').onclick = () => { const m = window.webkit?.messageHandlers?.todo; m ? m.postMessage({ open: 'dashboard' }) : open('dashboard.html'); };
   $('openApp').onclick = () => window.webkit?.messageHandlers?.todo?.postMessage({ open: 'window' });
   $('sideTab').onclick = () => { sideOpen = !sideOpen; applySettings(); };
   matchMedia('(max-width:500px)').addEventListener('change', applySettings);
