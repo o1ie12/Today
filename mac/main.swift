@@ -143,8 +143,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
 
         // Main window
+        // A real title bar (same color as the page) so the window can be dragged around like any Mac app
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 720),
-                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
         window.title = "Today"
         window.titlebarAppearsTransparent = true
@@ -163,6 +164,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     // Messages from the page: panel width, Dock visibility, open the window
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any] else { return }
+        // The dashboard reports its background color so the title bar matches (light or dark)
+        if let hex = body["bg"] as? String, message.webView?.window === window, let c = color(hex) {
+            window.backgroundColor = c
+            window.appearance = NSAppearance(named: c.brightnessComponent < 0.5 ? .darkAqua : .aqua)
+        }
         if let w = body["panelWidth"] as? Double, message.webView?.window === popover {
             popover.setWidth(CGFloat(w))
         }
@@ -245,6 +251,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 self.alert("That file isn't a Today backup", "Choose a file saved with “save backup”.")
             }
         }
+    }
+
+    func color(_ hex: String) -> NSColor? {
+        let h = hex.trimmingCharacters(in: CharacterSet(charactersIn: "# \n"))
+        guard h.count == 6, let v = UInt32(h, radix: 16) else { return nil }
+        return NSColor(srgbRed: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
     }
 
     func alert(_ title: String, _ info: String) {
