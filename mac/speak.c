@@ -12,7 +12,7 @@ static char *join(const char *d, const char *f) { char *s = malloc(strlen(d) + s
 int main(int n, char **a) {
     if (n < 4) return 2;   // speak <folder> <voice number> <speed>
     SherpaOnnxOfflineTtsConfig c; memset(&c, 0, sizeof c);
-    c.model.kokoro.model = join(a[1], "model.int8.onnx"); c.model.kokoro.voices = join(a[1], "voices.bin");
+    c.model.kokoro.model = join(a[1], "model.onnx"); c.model.kokoro.voices = join(a[1], "voices.bin");
     c.model.kokoro.tokens = join(a[1], "tokens.txt"); c.model.kokoro.data_dir = join(a[1], "espeak-ng-data");
     c.model.kokoro.lexicon = join(a[1], "lexicon-gb-en.txt"); c.model.kokoro.length_scale = 1;
     c.model.num_threads = 3; c.model.provider = "cpu"; c.max_num_sentences = 1; c.silence_scale = 0.2f;

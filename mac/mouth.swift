@@ -19,7 +19,7 @@ final class Mouth: NSObject, AVAudioPlayerDelegate {
         let exe = Mouth.dir.appendingPathComponent("speak")
         guard FileManager.default.isExecutableFile(atPath: exe.path) else { return }
         let p = Process(), i = Pipe(), o = Pipe()
-        p.executableURL = exe; p.arguments = [Mouth.dir.path, "26", "1.08"]; p.standardInput = i; p.standardOutput = o; p.standardError = FileHandle.nullDevice
+        p.executableURL = exe; p.arguments = [Mouth.dir.path, "26", "1.0"]; p.standardInput = i; p.standardOutput = o; p.standardError = FileHandle.nullDevice
         guard (try? p.run()) != nil else { return }
         run = p; feed = i.fileHandleForWriting; waiting = 0; skip = 0
         _ = fcntl(i.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
