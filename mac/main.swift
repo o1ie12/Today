@@ -46,7 +46,7 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
         let file: URL
         switch path {
         case "/data/dashboard.json": file = statusDir.appendingPathComponent("today_dashboard.json")
-        case "/data/brief.json", "/data/watch.json", "/data/council.json", "/data/state.json":
+        case "/data/brief.json", "/data/watch.json", "/data/council.json", "/data/board.json", "/data/state.json":
             file = moreDir.appendingPathComponent(String(path.dropFirst(6)))
         default: file = root.appendingPathComponent(path)
         }
@@ -156,7 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var popover: MenuPanel!
     var window: NSWindow!
     var hotKey: EventHotKeyRef?, talkKey: EventHotKeyRef?
-    let voice = Voice(), hands = Hands()
+    let voice = Voice(), hands = Hands(), mouth = Mouth()
     let brain = Brain()
     var web: WKWebView? { window.contentView?.subviews.first as? WKWebView }
     func js(_ code: String, _ args: [String: Any] = [:]) { web?.callAsyncJavaScript(code, arguments: args, in: nil, in: .page, completionHandler: nil) }
@@ -179,6 +179,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
 
     func applicationDidFinishLaunching(_ n: Notification) {
         voice.tell = { [weak self] e, v in self?.js("voice(e, v)", ["e": e, "v": v]) }
+        // while it talks it does not listen, and starts afresh once it is quiet
+        mouth.busy = { [weak self] on in
+            if on { self?.voice.deafen(true); return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { guard let me = self, !me.mouth.talking else { return }; me.voice.deafen(false) }
+        }
+        mouth.level = { [weak self] v in self?.js("voice('level', v)", ["v": v]) }
         hands.tell = { [weak self] e, v in self?.js("hands(e, v)", ["e": e, "v": v]) }
         // Menu bar panel
         let panelView = makeWebView(size: NSSize(width: 340, height: 460), ctx: "panel")
@@ -213,6 +219,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if showInDock { showWindow() }
 
         registerHotKey()
+        disk.async { self.watchBoard() }
+    }
+
+    // A design saved as today/board.json shows up in Build a moment later
+    var board: DispatchSourceFileSystemObject?
+    func watchBoard() {
+        let file = moreDir.appendingPathComponent("board.json"), fd = open(moreDir.path, O_EVTONLY)
+        guard fd >= 0 else { return }
+        let stamp = { (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date }
+        var last = stamp()
+        let w = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: disk)
+        w.setEventHandler { [weak self] in
+            let now = stamp()
+            guard now != last else { return }
+            last = now
+            DispatchQueue.main.async { self?.js("refresh()") }
+        }
+        w.setCancelHandler { close(fd) }
+        w.resume()
+        DispatchQueue.main.async { self.board = w }
     }
 
     // Messages from the page: panel width, Dock visibility, open the window
@@ -246,6 +272,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if body["listen"] != nil { voice.listen() }
         if body["stop"] != nil { voice.stop() }
         if let on = body["ears"] as? Bool { voice.keepListening(on) }
+        if body["mouth"] != nil { mouth.warm() }
+        if let t = body["aloud"] as? String { t.isEmpty ? mouth.hush() : mouth.say(t) }
         if body["cut"] != nil { voice.cut() }
         if let on = body["hands"] as? Bool { hands.set(on) }
         if body["haptic"] != nil { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
@@ -413,6 +441,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     func windowWillClose(_ n: Notification) {
         guard (n.object as? NSWindow) === window else { return }
         voice.keepListening(false)
+        mouth.close()
         hands.set(false)
         window.contentView = NSView()
     }
@@ -455,7 +484,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         }
     }
 
-    // Global ⌥⌘T toggles the menu bar panel; ⌥J, held, talks to the window (Carbon hot keys need no Accessibility permission).
+    // Global ⌥⌘T toggles the menu bar panel; ⌥J talks to the window (Carbon hot keys need no Accessibility permission).
     func registerHotKey() {
         var kinds = [EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
                      EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased))]

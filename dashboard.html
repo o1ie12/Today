@@ -43,10 +43,10 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radi
 .bname{width:min(420px,44vw);font:400 30px/44px var(--serif);letter-spacing:-.01em}[data-type=sans] .bname{font-weight:600;font-size:26px;letter-spacing:-.025em}
 .tools{left:32px;top:108px;width:136px;display:flex;flex-direction:column;gap:14px;font-size:13px;pointer-events:none}.tools.far{left:auto;right:32px;top:52px;text-align:right;gap:0}.tools.far>div{margin-top:14px}.tools button{display:block;width:max-content;max-width:100%;line-height:24px;color:var(--ink3);pointer-events:auto;transition:color .15s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tools.far button{margin-left:auto}.tools button:hover,.tools button.on{color:var(--ink)}.tools button.on{font-weight:600}
 #desk[data-k=build]{z-index:1}#desk[data-k=build] :is(.tools,.picked,.bname){text-shadow:0 0 4px var(--bg),0 0 8px var(--bg),0 0 12px var(--bg)}#desk[data-k=build]~#bar:not(:has(.big)){left:auto;right:128px;z-index:1}#desk[data-k=build]~#over{z-index:1}
-#find,#gear,#set,#cmd,#bar,#tip,#ear,.fing{z-index:2}
+#find,#gear,#set,#cmd,#bar,#tip,#ear,#palms{z-index:2}
 .picked{left:0;right:0;bottom:92px;text-align:center;color:var(--ink2);pointer-events:none}.picked p{color:var(--ink)}.picked .acts{justify-content:center}.picked button{pointer-events:auto}.narrow .tools.far{display:none}
 #ear{position:fixed;left:calc(50% + 56px);bottom:36px;font-size:14px;line-height:20px;color:var(--ink2);pointer-events:none;white-space:nowrap}
-.fing{position:fixed;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:2px solid var(--acct);pointer-events:none;opacity:0;transition:opacity .2s}.fing.on{opacity:.8}.fing.shut{background:var(--hot);border-color:var(--hot);opacity:1}
+#palms{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .hello .start{margin-top:16px;font-size:17px;line-height:28px;color:var(--acct);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;text-decoration-color:var(--acc)}.hello .start:hover{text-decoration-color:currentColor}
 /* the edge of the glass catches the light where the pointer is */
@@ -154,7 +154,7 @@ button.lbl{pointer-events:auto}button.lbl:hover,button.lbl.on{color:var(--ink)}b
 <button id="find" aria-label="Search or do anything"></button><button id="gear" aria-label="Settings" aria-expanded="false" aria-controls="set"></button>
 <aside id="set" aria-label="Settings" inert></aside>
 <div id="keys" role="dialog" aria-modal="true" aria-label="Shortcuts" tabindex="-1" inert></div>
-<div id="ear"></div><p id="said" class="sr" aria-live="polite"></p><div id="tip"></div><i class="fing"></i><i class="fing"></i>
+<div id="ear"></div><p id="said" class="sr" aria-live="polite"></p><div id="tip"></div><canvas id="palms" aria-hidden="true"></canvas>
 <div id="bar" role="status"></div>
 <div id="cmd" role="dialog" aria-label="Search"><input role="combobox" aria-expanded="true" aria-controls="hits" autocomplete="off" spellcheck="false" placeholder="Find or do anything" aria-label="Find or do anything"><ul id="hits" role="listbox"></ul></div>
 <script src="workshop.js"></script>
@@ -338,7 +338,7 @@ function form(on){if(!F||!F.B)return;const B=F.B,P=on?telling():null;if(on&&!P.l
  const all=B+F.ex,off=(t-F.at)/F.d;for(let n=0;n<all;n++){const i=n<B?n:F.e0+n-B,j=i*4;if(on){const q=P[all<P.length?n*P.length/all|0:n%P.length];BB[j]=q[0];BB[j+1]=q[1];BB[j+2]=0;BB[j+3]=q[2];MM[j]=.97;MM[j+1]=0;MM[j+2]=-9;PP[j]=PP[j+1]=PP[j+2]=PP[j+3]=0}else{const a=(n%B)*4;[BB,MM,PP].forEach((x,k)=>x.set(F.ball[k].subarray(a,a+4),j))}RND[j]=off+LAG[i]*.7}
  F.til=t+1.5*F.d;if(gl)up();wake();settle()}
 let after=null;
-function frame(){after?.();const tip=$('#tip');if(mk){if(tip.textContent!==mk.t)tip.textContent=mk.t;const w=tip.offsetWidth;tip.style.transform=`translate(${Math.max(8,Math.min(W-w-8,mk.x-w/2))}px,${mk.ty??mk.y-38}px)`}tip.style.visibility=mk?'visible':'hidden';
+function frame(){after?.();drawHands();const tip=$('#tip');if(mk){if(tip.textContent!==mk.t)tip.textContent=mk.t;const w=tip.offsetWidth;tip.style.transform=`translate(${Math.max(8,Math.min(W-w-8,mk.x-w/2))}px,${mk.ty??mk.y-38}px)`}tip.style.visibility=mk?'visible':'hidden';
  if(!gl||gl.isContextLost())return;gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!F)return;if(place==='build'&&F.k==='build')WS.paint();
  gl.uniform2f(U.res,W,H);for(const [k,v] of Object.entries({t,at:still?-99:F.at,d:F.d,sw:still?0:F.sw,open:near_,busy:busy?1:0,amp:(A.R<40?.8:.24)*(still?.3:1)}))gl.uniform1f(U[k],v);gl.uniform3f(U.C,F.c.x,F.c.y,0);gl.uniform3f(U.vo,...vo);gl.uniform2f(U.rot,spin+yaw,pitch);gl.uniform2f(U.ptr,mx,my);{const c=WS.ctr(),k=WS.cam;gl.uniform2f(U.ctr,c.x,c.y);gl.uniform4f(U.cam,k.y,k.p,WS.Z(),k.e);gl.uniform2f(U.fx,WS.fx.go,WS.fx.scan);gl.uniform1f(U.sel,WS.S.sel)}for(const k of['low','acc','acct','hot'])gl.uniform3fv(U[k],COL[k]);
  gl.drawArraysInstanced(gl.TRIANGLES,0,36,Math.min(N,Math.max(F.n,t<F.whole?N:0)))}
@@ -348,7 +348,7 @@ let V=[],vo=[0,0,0],peak=.15,vt=0;
 function hum(dt){const k=Math.exp(-dt*12);vo=vo.map(x=>x*k);vt=V.length?vt+dt:0;while(vt>=.02&&V.length){vt-=.02;const q=V.shift();peak=Math.max(.15,peak*.997,...q);vo=vo.map((x,i)=>Math.max(x,q[i]/peak))}lvl=Math.max(...vo)}
 function loop(m){raf=0;const inB=place==='build',fly=F&&t<F.til||inB&&WS.moving();if(m-last>(fly||V.length||lvl>.03?12:30)){const dt=Math.min(.05,(m-last)/1000);last=m;t+=dt;hum(dt);if(inB)WS.tick(dt);const s=1-Math.exp(-dt*6),on=mx>-900&&!still;
   yaw+=((on?(mx/W-.5)*1.1:0)-yaw)*s;pitch+=(.32+(on?(my/H-.5)*.7:0)-pitch)*s;spin+=still?0:dt*(.22+near_*.9)*settings.spin/100;if(!still&&!document.querySelector('.sat:hover'))orbit+=dt*.16*Math.min(2,settings.spin/100);near_+=((hov==='agent'||(talk!=='idle'&&!ears)||lvl>.12?1:0)-near_)*s;frame()}
- if(fly||busy||(talk!=='idle'&&!ears)||lvl>.03||V.length||inB&&WS.S.auto&&Date.now()-active<120000||(!still&&document.hasFocus()&&Date.now()-active<(place==='home'?40000:4000)))wake()}
+ if(fly||busy||hands_.length||(talk!=='idle'&&!ears)||lvl>.03||V.length||inB&&WS.S.auto&&Date.now()-active<120000||(!still&&document.hasFocus()&&Date.now()-active<(place==='home'?40000:4000)))wake()}
 function wake(){if(!raf&&!document.hidden)raf=requestAnimationFrame(loop)}
 /* shapes written in lights */
 const pad=document.createElement('canvas'),pg=pad.getContext('2d',{willReadFrequently:true});
@@ -577,7 +577,7 @@ let turn=0;$('#dial input').oninput=e=>{ahead=+e.target.value;panel(true)};addEv
 addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;active=Date.now();{const c=e.target.closest?.('.card');if(c){const b=c.getBoundingClientRect();c.style.setProperty('--px',mx-b.left+'px');c.style.setProperty('--py',my-b.top+'px')}}mk=e.target.closest?.('.stage,#over')?marks.map(m=>({m,d:Math.hypot(m.x-mx,m.y-my)})).filter(x=>x.d<(x.m.r||14)).sort((a,b)=>a.d-b.d)[0]?.m||probe?.(mx,my)||null:null;document.body.style.cursor=mk?.run?'pointer':'';wake()});document.addEventListener('pointerleave',()=>{mx=my=-999;mk=null;wake()});
 function theme(){const dark=document.documentElement.dataset.theme!=='dark';dark?document.documentElement.dataset.theme='dark':delete document.documentElement.dataset.theme;try{localStorage.setItem(THEME,dark?'dark':'light')}catch{}colours();wake()}
 /* ---------- settings: a sheet of glass on the right. everything changes while you look at it ---------- */
-const LOOK={hello:'Welcome home',name:null,ball:'ball',size:100,dots:3400,dot:100,spin:100,fly:'normal',glass:'frosted',type:'sans',panels:'open',start:'home',opened:0,ears:'off'};for(const k in LOOK)settings[k]??=LOOK[k];
+const LOOK={hello:'Welcome home',name:null,ball:'ball',size:100,dots:3400,dot:100,spin:100,fly:'normal',glass:'frosted',type:'sans',panels:'open',start:'home',opened:0,ears:'off',speak:'on'};for(const k in LOOK)settings[k]??=LOOK[k];
 let setOn=false;const lookOn=()=>{settings.glass==='frosted'?delete document.documentElement.dataset.glass:document.documentElement.dataset.glass=settings.glass;document.documentElement.dataset.type=settings.type;document.documentElement.dataset.panels=settings.panels},mode=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
 const seg=(k,v,o)=>`<div class="seg" role="group" data-k="${k}">${o.map(([a,b])=>`<button data-v="${a}" aria-pressed="${String(v)===a}">${b}</button>`).join('')}</div>`,line=(t,h)=>`<div class="sl"><span>${t}</span>${h}</div>`,slide=(k,t,a,b,st)=>`<label class="sl"><span>${t}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${settings[k]}"></label>`;
 function drawSet(){$('#set').innerHTML=`<h2>Shortcuts</h2><button class="txt" data-keys style="margin-top:0">See all shortcuts</button><h2>Look</h2>${line('Mode',seg('mode',mode(),[['light','Light'],['dark','Dark']]))}
@@ -590,13 +590,14 @@ function drawSet(){$('#set').innerHTML=`<h2>Shortcuts</h2><button class="txt" da
   <h2>Welcome</h2><label class="sl"><span>Greeting</span><input class="field" data-k="hello" maxlength="28" value="${esc(settings.hello)}"></label><label class="sl"><span>Name</span><input class="field" data-k="name" maxlength="24" value="${esc(settings.name??data?.name??'')}"></label>
   ${line('Opens on',seg('start',settings.start,[['home','Home'],['today','Today']]))}
   ${line('Listen when it opens',seg('ears',settings.ears,[['off','Off'],['on','On']]))}
+  ${line('Answers',seg('speak',settings.speak,[['on','Spoken'],['off','Written']]))}
   ${line('New day at',seg('dayStart',settings.dayStart,[['0','12 am'],['2','2 am'],['4','4 am']]))}
   <button class="txt" data-reset>Reset the look</button>`}
 // every shortcut on one card, over everything
-const KEYS=[['Talk',[['Keep listening, or stop','Space'],['Say one thing','Hold Space'],['Talk from any app','\u2325 J']]],['Get around',[['Find or do anything','\u2318 K'],['Go to a page','\u2318 1\u20136'],['Previous or next page','\u2190 \u2192'],['Close, or go home','Esc'],['Settings','\u2318 ,'],['This card','\u2318 /']]],
+const KEYS=[['Talk',[['Keep listening, or stop','\u2325 J'],['Say one thing','Hold \u2325J']]],['Get around',[['Find or do anything','\u2318 K'],['Go to a page','\u2318 1\u20136'],['Previous or next page','\u2190 \u2192'],['Close, or go home','Esc'],['Settings','\u2318 ,'],['This card','\u2318 /']]],
  ['Tasks',[['Quick list from any app','\u2325 \u2318 T'],['Pick a task','\u2191 \u2193'],['Mark it done','Return'],['Undo','\u2318 Z']]],['Build',[['Turn it','\u2190 \u2191 \u2193 \u2192'],['Turn it with the trackpad','Scroll'],['Zoom','Pinch'],['Move or stack a part','Drag'],['Throw a part away','Delete']]]];
 let cardFrom=null;
-function card(on){const k=$('#keys');if(on===k.classList.contains('on'))return;if(on){shut(true);if(setOn)sheet(false);cardFrom=document.activeElement;k.innerHTML=`<header><h2>Shortcuts</h2><button class="txt" data-shut style="margin:0;padding:0;line-height:24px">Close</button></header><div class="cols">${KEYS.map(([h,l])=>`<section><h3>${h}</h3>${l.map(([t,q])=>`<p><span>${t}</span><span>${(q==='Hold Space'?[q]:q.split(' ')).map(x=>`<kbd>${x}</kbd>`).join('')}</span></p>`).join('')}</section>`).join('')}</div>`}k.classList.toggle('on',on);k.inert=!on;if(on){k.scrollTop=0;k.focus({preventScroll:true})}else if(cardFrom?.isConnected)cardFrom.focus({preventScroll:true})}
+function card(on){const k=$('#keys');if(on===k.classList.contains('on'))return;if(on){shut(true);if(setOn)sheet(false);cardFrom=document.activeElement;k.innerHTML=`<header><h2>Shortcuts</h2><button class="txt" data-shut style="margin:0;padding:0;line-height:24px">Close</button></header><div class="cols">${KEYS.map(([h,l])=>`<section><h3>${h}</h3>${l.map(([t,q])=>`<p><span>${t}</span><span>${(/^Hold/.test(q)?[q]:q.split(' ')).map(x=>`<kbd>${x}</kbd>`).join('')}</span></p>`).join('')}</section>`).join('')}</div>`}k.classList.toggle('on',on);k.inert=!on;if(on){k.scrollTop=0;k.focus({preventScroll:true})}else if(cardFrom?.isConnected)cardFrom.focus({preventScroll:true})}
 $('#keys').onclick=e=>{if(e.target.closest('[data-shut]'))card(false)};addEventListener('pointerdown',e=>{if($('#keys').classList.contains('on')&&!e.target.closest('#keys')){e.preventDefault();e.stopPropagation();card(false)}},true);
 function sheet(on){if(on===setOn)return;setOn=on;const shutAgent=on&&agent;if(on){agent=false;drawSet()}$('#set').classList.toggle('on',on);$('#set').inert=!on;$('#gear').setAttribute('aria-expanded',on);if(shutAgent)panel();if(!on)$('#gear').focus({preventScroll:true})}
 function change(k,v){if(k==='mode'){if(v!==mode())theme()}else if(k==='accent')accent(v);else{settings[k]=v;keepSet();lookOn();if(k==='dayStart')paint();else if(k==='type'||k==='panels'){if(F)F.sig='';panel()}else if(['hello','name','ball','size','dots','dot'].includes(k)&&place==='home')panel(k!=='ball')}active=Date.now();wake()}
@@ -606,18 +607,20 @@ $('#set').addEventListener('input',e=>{const i=e.target;change(i.dataset.k,i.typ
 const keepSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(settings))}catch{}},accent=a=>{settings.accent=a;keepSet();a==='blue'?delete document.documentElement.dataset.accent:document.documentElement.dataset.accent=a;colours();wake()};
 $('#bar').onclick=e=>{if(e.target.closest('[data-b=undo]'))undo()};
 
-/* ---------- voice: hold space here, or Option J anywhere ---------- */
+/* ---------- voice: Option J, from any app ---------- */
 let down=0,ears=false,sil=0,off=0;let byVoice=false;
 // your words, quietly beside the agent. only the end of a long sentence fits
-function ear(x=ears?'Listening. Tap space to stop':'',whole){const e=$('#ear'),mid=place==='home',room=mid?(narrow?W-64:A.R*2.6):W/2-190,n=Math.max(12,room/7.6|0);e.textContent=x.length>n&&!whole?'\u2026'+x.slice(-n).replace(/^\S*\s/,''):x;document.body.classList.toggle('talking',!!x);e.style.cssText=mid?`left:${agent||narrow?W/2:A.x}px;bottom:${agent||narrow?36:Math.max(36,H-A.y-A.R*1.42-20)}px;transform:translateX(-50%)`:''}
+function ear(x=ears?'Listening. Press \u2325J to stop':'',whole){const e=$('#ear'),mid=place==='home',room=mid?(narrow?W-64:A.R*2.6):W/2-190,n=Math.max(12,room/7.6|0);e.textContent=x.length>n&&!whole?'\u2026'+x.slice(-n).replace(/^\S*\s/,''):x;document.body.classList.toggle('talking',!!x);e.style.cssText=mid?`left:${agent||narrow?W/2:A.x}px;bottom:${agent||narrow?36:Math.max(36,H-A.y-A.R*1.42-20)}px;transform:translateX(-50%)`:''}
 const unsay=()=>{if(told){told='';form(false)}},caption=x=>{clearTimeout(gone8);$('#bar').innerHTML='';unsay();ear(x)};
-function reply(x){const n=place==='home'&&!agent?200:130;clearTimeout(gone8);$('#bar').innerHTML='';ear('');$('#said').textContent=x;told=x.length>n?x.slice(0,n).replace(/\s\S*$/,'')+'\u2026':x;form(true);gone8=setTimeout(rest,2800+told.length*55)}
+// spoken as well when it really is an answer. small confirmations like "Closer" stay on screen, or it would never be quiet
+const aloud=x=>{if(mac&&settings.speak!=='off'&&(x.split(' ').length>4||/^(?:Yes|No)\b/.test(x)))mac.postMessage({aloud:x.replace(/NT\$/g,'').replace(/\u00d7/g,' by ').replace(/\bmm\b/g,'millimetres')})},mute=()=>mac?.postMessage({aloud:''});
+function reply(x){aloud(x);const n=place==='home'&&!agent?200:130;clearTimeout(gone8);$('#bar').innerHTML='';ear('');$('#said').textContent=x;told=x.length>n?x.slice(0,n).replace(/\s\S*$/,'')+'\u2026':x;form(true);gone8=setTimeout(rest,2800+told.length*55)}
 const obey=f=>{byVoice=true;let a;try{a=f()}finally{byVoice=false}if(a)reply(a);else if(!told)rest()};
 // questions it answers without its name, so ordinary talk in the room is still ignored
 const asks=q=>/^(?:what (?:time|day) is it|what(?:'s| is) (?:the (?:time|date|plan)|next|(?:my|the) schedule|on(?: my| the)? (?:list|schedule|today|tomorrow))|what (?:should|do) i (?:do|have|have to do|need to do)(?: today| tomorrow| now| next)?|good (?:morning|afternoon|evening)|brief me)$/.test(q)||/^(?:when(?:'s| is| are)|how (?:many days|long) (?:until|till|to)) /.test(q)&&dates().some(d=>toks(d.title).some(k=>k.length>2&&toks(q).includes(k)&&!/^(?:due|deadline|submit|game|application|challeng|class|open|start)$/.test(k)));
 const heardNames=()=>mac.postMessage({names:[...PK.map(k=>PL[k].name),'build mode','open build','workshop','whiteboard','lift it','take it apart','explode','lathe','turntable','STL','stack them','drill it','will it stand','ungroup','pyramid','wedge','gear',...things().map(q=>q.t),...watch.pages.map(p=>p.name),...(watch.names||[]),...data.areas.map(a=>a.name),...(st.builds||[]).map(b=>b.name),...((st.shop.run||st.shop.shut)?.rows||[]).map(x=>x.name)].join('\n')});
 // tap once and it keeps listening. it only acts on words it knows, so talking to someone else does nothing
-function hear(on){if(on&&!mac)return say('Voice works in the installed app',false);ears=on;talk='idle';V=[];clearTimeout(sil);clearTimeout(off);ear();mac?.postMessage({ears:on});if(on){mac.postMessage({warm:place});notes();heardNames();rested()}else rest()}
+function hear(on){if(on&&!mac)return say('Voice works in the installed app',false);ears=on;talk='idle';V=[];clearTimeout(sil);clearTimeout(off);ear();mac?.postMessage({ears:on});if(on){if(settings.speak!=='off')mac.postMessage({mouth:1});mac.postMessage({warm:place});notes();heardNames();rested()}else rest()}
 const rested=()=>{clearTimeout(off);off=setTimeout(()=>{hear(false);say('Stopped listening, nothing was said for 3 minutes',false)},18e4)};
 // the plain rules did not know it, so ask the Mac's own model which action was meant (mac/brain.swift). It only picks, it never writes the reply
 let asked=0,pending=null;
@@ -642,29 +645,47 @@ function means(a,d,x){const all=toks(x),dt=toks(d),said=dt.length&&dt.every(w=>a
  if(a==='build_view'){const v=/above|\btop\b/.test(low)?'top':/behind|\bback\b/.test(low)?'back':(/front|side|top|back|left|right/.exec(low+' '+d.toLowerCase())||[])[0];return v?exact(/left|right/.test(v)?'turn '+v:v+' view'):null}
  if(a==='build_write')return said?exact('write '+said):null;return null}
 function heard(v){clearTimeout(sil);const x=v.trim();if(!x)return;mac?.postMessage({cut:1});const called=/^(?:hey |ok |okay )?(?:jarvis|today|computer)\b[,.]?\s+/i.exec(x),q=plainer(called?x.slice(called[0].length):x),f=order(q);unsay();if(f){active=Date.now();rested();return obey(f)}if(called){rested();return think(x.slice(called[0].length),q,true)}if(asks(q)){active=Date.now();rested();return obey(()=>answer(x))}think(x,q)}
-window.talkDown=()=>{if(down)return;down=Date.now();shut(true);if(ears)return;talk='idle';notes();if(!mac)return;heardNames();mac.postMessage({warm:place});mac.postMessage({listen:1})};
+window.talkDown=()=>{if(down)return;if(ears)mute();down=Date.now();shut(true);if(ears)return;talk='idle';notes();if(!mac)return;heardNames();mute();if(settings.speak!=='off')mac.postMessage({mouth:1});mac.postMessage({warm:place});mac.postMessage({listen:1})};
 window.talkUp=()=>{if(!down)return;const quick=Date.now()-down<300;down=0;if(quick)return hear(!ears);if(ears)return;if(!mac)return say('Voice works in the installed app',false);mac.postMessage({stop:1})};
 window.voice=(e,v)=>{if(e==='listening'){if(ears)return wake();if(!down)return mac.postMessage({stop:1});talk='listening';caption('Listening');wake()}if(e==='level'){V=[...V,...v.split(';').map(q=>q.split(',').map(Number))].slice(-12);wake()}
  if(e==='partial'){if(ears){if(!v.trim())return;caption(v);clearTimeout(sil);const q=plainer(v);sil=setTimeout(()=>heard(v),(/(?:^| )(?:open|up|go|to|the|a|an|my|make|make it|add|and|show|me|into|with)$/.test(q)||!order(q)&&!asks(q))?1250:550)}else if(talk==='listening')caption(v)}
  if(e==='final'&&talk==='listening'){talk='idle';if(!v.trim())return reply('I did not catch that');const q=plainer(v),f=order(q);if(f)obey(f);else if(asks(q))obey(()=>answer(v));else think(v,q,true);wake()}
- if(e==='ready'){if(ears){ears=false;hear(true)}else say('Ready. Tap space and talk',false)}if(e==='denied'){hear(false);say('Allow Microphone and Speech Recognition for Today in System Settings, Privacy & Security',false)}if(e==='broken'){hear(false);say('The microphone or speech recognition is not available right now',false)}};
+ if(e==='ready'){if(ears){ears=false;hear(true)}else say('Ready. Press \u2325J and talk',false)}if(e==='denied'){hear(false);say('Allow Microphone and Speech Recognition for Today in System Settings, Privacy & Security',false)}if(e==='broken'){hear(false);say('The microphone or speech recognition is not available right now',false)}};
 
 /* ---------- hands: thumb and finger together is a press, anywhere in the window ---------- */
-let hOn=false,H2=[],two=null;const fing=$$('.fing');
-function useHands(on){if(on&&!mac)return'Hand control works in the installed app';hOn=on;H2=[];two=null;WS.drop();fing.forEach(f=>f.className='fing');mac?.postMessage({hands:on});return on?'Starting the camera':'Camera off'}
+let hOn=false,H2=[],two=null,both=null;
+function useHands(on){if(on&&!mac)return'Hand control works in the installed app';hOn=on;H2=[];two=both=null;WS.drop();mac?.postMessage({hands:on});return on?'Starting the camera':'Camera off'}
 let lost=0;
-window.hands=(e,v)=>{if(e==='denied'){hOn=false;return say('Allow the camera for Today in System Settings, Privacy & Security',false)}if(e==='broken'){hOn=false;return say('No camera was found',false)}if(e==='on')return say('Show me your hand. Pinch to press, two pinches to turn and zoom',false);if(!hOn)return;
- const L=JSON.parse(v).map(q=>({x:Math.max(0,Math.min(W,((q[0]-.5)*1.35+.5)*W)),y:Math.max(0,Math.min(H,((q[1]-.5)*1.45+.5)*H)),r:q[2]})),N_=[],now=Date.now();if(L.length){lost=0;active=now}else{lost||=now;if(now-lost>12e4){say(useHands(false),false);return}}
- for(const h of H2){let b=null;for(const q of L)if(!q.used&&(!b||Math.hypot(q.x-h.x,q.y-h.y)<Math.hypot(b.x-h.x,b.y-h.y)))b=q;if(b&&Math.hypot(b.x-h.x,b.y-h.y)<W*.35){b.used=1;const s=.55;N_.push({...h,x:h.x+(b.x-h.x)*s,y:h.y+(b.y-h.y)*s,on:h.on?b.r<.46:b.r<.28,was:h.on,miss:0})}else if((h.miss||0)<4)N_.push({...h,was:h.on,miss:(h.miss||0)+1})}
- for(const q of L)if(!q.used&&N_.length<2)N_.push({x:q.x,y:q.y,on:false,was:false});H2=N_;
- fing.forEach((f,i)=>{const h=H2[i];f.className='fing'+(h?h.on?' on shut':' on':'');if(h)f.style.transform=`translate(${h.x.toFixed(1)}px,${h.y.toFixed(1)}px)`});
+window.hands=(e,v)=>{if(e==='denied'){hOn=false;return say('Allow the camera for Today in System Settings, Privacy & Security',false)}if(e==='broken'){hOn=false;return say('No camera was found',false)}if(e==='on')return say('Pinch to grab, two pinches to zoom, open both hands and pull to take it apart',false);if(!hOn)return;
+ const L=JSON.parse(v).map(q=>({x:Math.max(0,Math.min(W,((q[0]-.5)*1.35+.5)*W)),y:Math.max(0,Math.min(H,((q[1]-.5)*1.45+.5)*H)),r:q[2],f:q[3]||0,j:q.slice(4)})),N_=[],now=Date.now();if(L.length){lost=0;active=now}else{lost||=now;if(now-lost>12e4){say(useHands(false),false);return}}
+ for(const h of H2){let b=null;for(const q of L)if(!q.used&&(!b||Math.hypot(q.x-h.x,q.y-h.y)<Math.hypot(b.x-h.x,b.y-h.y)))b=q;if(b&&Math.hypot(b.x-h.x,b.y-h.y)<W*.35){b.used=1;const s=.55;N_.push({...h,j:b.j,x:h.x+(b.x-h.x)*s,y:h.y+(b.y-h.y)*s,on:h.on?b.r<.46:b.r<.28,was:h.on,f:b.f,miss:0})}else if((h.miss||0)<4)N_.push({...h,was:h.on,miss:(h.miss||0)+1})}
+ for(const q of L)if(!q.used&&N_.length<2)N_.push({x:q.x,y:q.y,f:q.f,j:q.j,on:false,was:false});H2=N_;
  const P=H2.filter(h=>h.on),B=place==='build';
+ // two open hands hold the whole build: pull them apart and it comes to pieces, push them together and it goes back
+ if(B&&!P.length&&!two){const O=H2.filter(h=>h.f>=4&&!h.miss);if(O.length===2){const d=Math.hypot(O[0].x-O[1].x,O[0].y-O[1].y)/W;if(!both)both={d,e:WS.to.e,n:0,gone:0};both.gone=0;if(++both.n<4)both.d=d;else{const m=d-both.d,far=Math.abs(m)>.05||both.go;if(far){if(!both.go){both.go=1;both.d=d}else WS.spread(both.e+m/.3)}}return wake()}
+  if(both&&++both.gone<4)return wake()}
+ if(both){if(both.go)WS.spread(WS.to.e>.4?1:0);both=null}
  if(P.length===2&&B){const [a,b]=P,d=Math.hypot(a.x-b.x,a.y-b.y)||1,c=[(a.x+b.x)/2,(a.y+b.y)/2];if(!two){WS.drop();two={d,c,z:WS.to.z,y:WS.to.y,p:WS.to.p}}WS.to.z=Math.max(.3,Math.min(4,two.z*d/two.d));WS.to.y=two.y+(c[0]-two.c[0])*.006;WS.to.p=Math.max(-1.5,Math.min(1.5,two.p-(c[1]-two.c[1])*.006));return wake()}
  if(two){if(!P.length)two=null;return wake()}
  for(const h of H2){if(h.on&&!h.was){h.x0=h.x;h.y0=h.y;h.far=0;h.el=document.elementFromPoint(h.x,h.y);h.board=B&&h.el?.matches('.board');if(h.board)WS.down(h.x,h.y)}
   else if(h.on){h.far=Math.max(h.far||0,Math.hypot(h.x-h.x0,h.y-h.y0));if(h.board)WS.move(h.x,h.y);else{const p=h.el?.closest('.pane')||(h.far>30&&$('.pane'));if(p&&h.py!=null)p.scrollTop-=h.y-h.py}}
   else if(h.was){if(h.board)WS.up();else if((h.far||0)<34){org={x:h.x,y:h.y,at:performance.now()};h.el?.closest('button,input')?.click();h.el?.closest('input')?.focus()}h.board=false}h.py=h.y}
  wake()};
+/* your hands, drawn in dots where they are over the page. 21 joints come from the camera, the dots fill in the rest */
+const hc=$('#palms'),hg=hc.getContext('2d');let hands_=[],hAt=0;
+// each finger is a tapering tube between joints, the palm is a fan of triangles. the same dots are used every time so they do not shimmer
+const FLESH=(()=>{let k=7;const R=()=>(k=k*16807%2147483647)/2147483647,o=[];for(let f=0;f<5;f++)for(let b=f?1:0;b<4;b++){const a=b?f*4+b:0,z=f*4+b+1,w0=[.3,.25,.21,.18][b]*(f===4?.84:1),w1=[.25,.21,.18,.13][b]*(f===4?.84:1),n=f&&b===0?0:[60,56,46,40][b];for(let i=0;i<n;i++){const u=Math.sin((R()-.5)*Math.PI);o.push([0,a,z,R(),u,w0,w1,.5+.5*Math.abs(u)**2])}if(b===3)for(let i=0;i<26;i++){const g=R()*Math.PI,e=Math.sqrt(R());o.push([1,z,a,Math.cos(g)*e*w1,Math.sin(g)*e*w1,0,0,.5+.5*e**2])}}
+ for(const [a,b,c,n] of [[0,1,5,60],[0,5,9,90],[0,9,13,84],[0,13,17,84],[1,2,5,36]])for(let i=0;i<n;i++){let u=R(),v=R();if(u+v>1){u=1-u;v=1-v}o.push([2,a,b,c,u,v,0,.5])}return o})();
+// the hand is drawn around the point where thumb and finger meet, because that is the point that touches things
+function joints(h){const n=h.j?.length;if(n!==42)return null;const J=[];for(let i=0;i<21;i++)J.push(h.j[i*2]<0?null:[(h.j[i*2]-.5)*4/3,h.j[i*2+1]-.5]);if(!J[0]||!J[9]||!J[4]||!J[8])return null;const px=(J[4][0]+J[8][0])/2,py=(J[4][1]+J[8][1])/2,l=Math.hypot(J[9][0]-J[0][0],J[9][1]-J[0][1])||.01,k=Math.max(84,Math.min(H*.17,l*H*.8))/l;return J.map(q=>q&&[h.x+(q[0]-px)*k,h.y+(q[1]-py)*k])}
+function drawHands(){const live=hOn&&H2.length;if(!live&&!hands_.length)return;const now=performance.now(),dt=Math.min(.1,(now-hAt)/1000),D=Math.min(2,devicePixelRatio||1);hAt=now;if(hc.width!==Math.round(W*D)||hc.height!==Math.round(H*D)){hc.width=Math.round(W*D);hc.height=Math.round(H*D)}hg.setTransform(D,0,0,D,0,0);hg.clearRect(0,0,W,H);
+ // the camera looks about 20 times a second, so the drawn hand glides between looks
+ const s=1-Math.exp(-dt*22);H2.forEach(h=>{h.id??=Math.random();const J=joints(h);let q=hands_.find(q=>q.id===h.id);if(!q){if(!J)return;hands_.push(q={id:h.id,J:J.map(p=>p||J[0]),a:0,g:0})}q.on=1;q.shut=h.on;if(J)q.J=q.J.map((p,i)=>J[i]?[p[0]+(J[i][0]-p[0])*s,p[1]+(J[i][1]-p[1])*s]:p)});
+ const cs=getComputedStyle(document.documentElement),ink=cs.getPropertyValue('--ink').trim(),hot=cs.getPropertyValue('--hot').trim();
+ hands_=hands_.filter(q=>{q.a+=((q.on&&hOn?1:0)-q.a)*(1-Math.exp(-dt*9));q.g+=((q.shut?1:0)-q.g)*(1-Math.exp(-dt*16));const seen=q.on;q.on=0;const J=q.J,l=Math.hypot(J[9][0]-J[0][0],J[9][1]-J[0][1])||1;
+  for(const d of FLESH){let x,y;if(d[0]===0){const a=J[d[1]],b=J[d[2]],X=b[0]-a[0],Y=b[1]-a[1],m=Math.hypot(X,Y)||1,w=(d[5]+(d[6]-d[5])*d[3])*l*.55*d[4];x=a[0]+X*d[3]-Y/m*w;y=a[1]+Y*d[3]+X/m*w}else if(d[0]===1){const a=J[d[1]],b=J[d[2]],X=a[0]-b[0],Y=a[1]-b[1],m=Math.hypot(X,Y)||1;x=a[0]+(-Y/m*d[3]+X/m*d[4])*l*.55;y=a[1]+(X/m*d[3]+Y/m*d[4])*l*.55}else{const a=J[d[1]],b=J[d[2]],c=J[d[3]];x=a[0]+(b[0]-a[0])*d[4]+(c[0]-a[0])*d[5];y=a[1]+(b[1]-a[1])*d[4]+(c[1]-a[1])*d[5]}
+   const tip=q.g>.05&&(d[1]===4||d[2]===4||d[1]===8||d[2]===8);hg.fillStyle=tip&&q.g>.4?hot:ink;hg.globalAlpha=q.a*(tip?Math.max(d[7],q.g):d[7]);const z=2.5+(tip?q.g*.7:0);hg.fillRect(x-z/2,y-z/2,z,z)}
+  return seen||q.a>.02});hg.globalAlpha=1;if(!hands_.length)hg.clearRect(0,0,W,H)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ears)hear(false);if(hOn)useHands(false)}});
 
 /* ---------- orders: what you can say, or type in search, to move the app ---------- */
@@ -674,6 +695,7 @@ const WHERE=[[/^(?:home|home screen|welcome(?: screen)?|main (?:page|screen))$/,
 const roll=(n,p=$('.pane'))=>{p?.scrollBy({top:n*(p.clientHeight||400)*.8,behavior:'smooth'});return p?n>0?'Down':'Up':'Nothing to scroll here'};
 let ride=0;const lookTo=n=>{if(place!=='ahead')go('ahead');clearInterval(ride);const end=Math.max(0,Math.min(+$('#dial input').max,n));ride=setInterval(()=>{if(place!=='ahead'||ahead===end)return clearInterval(ride);ahead+=Math.sign(end-ahead)*Math.max(1,Math.round(Math.abs(end-ahead)/8));panel(true)},45);return end?`On ${nice(plus(today(),end))}`:'Back to today'};
 const ORDERS=[
+ [/^(?:stop talking|shut up|quiet|voice off|no voice)$/,()=>{mute();settings.speak='off';keepSet();return'Answers in writing only'}],[/^(?:talk to me|speak to me|voice on|talk back|speak up)$/,()=>{settings.speak='on';keepSet();mac?.postMessage({mouth:1});return'I will answer out loud from now on'}],
  [/^(?:stop listening|that's all|that is all|goodbye|good night|mute|go to sleep|be quiet)$/,()=>{hear(false);return'Stopped listening'}],
  [/^(?:use my hands?|hands? (?:on|control)|camera on|(?:turn|switch) on (?:the camera|hand control|hands))$/,()=>useHands(true)],[/^(?:hands? off|camera off|(?:turn|switch) off (?:the camera|hand control|hands))$/,()=>useHands(false)],
  [/^undo(?: that| it)?$|^take that back$/,()=>{const h=past.length;undo();return h?'Undone':'There is nothing to undo'}],
@@ -747,11 +769,10 @@ function shut(quiet){if(!$('#cmd').classList.contains('on'))return;$('#cmd').cla
 const fire=i=>{const h=hits[i];shut();h?.run();wake()};$('#cmd input').oninput=()=>{cur=0;draw()};$('#hits').onclick=e=>{const l=e.target.closest('li');if(l)fire(+l.dataset.i)};$('#hits').onpointermove=e=>{const l=e.target.closest('li');if(l&&+l.dataset.i!==cur){cur=+l.dataset.i;draw()}};
 addEventListener('pointerdown',e=>{if($('#cmd').classList.contains('on')&&!e.target.closest('#cmd'))shut()},true);
 addEventListener('keydown',e=>{if(e.isComposing||!data)return;const on=$('#cmd').classList.contains('on'),m=e.metaKey||e.ctrlKey;active=Date.now();
- if(m&&e.key==='/'){e.preventDefault();return card(!$('#keys').classList.contains('on'))}if($('#keys').classList.contains('on')&&e.code!=='Space'){if(e.key==='Escape'){e.preventDefault();card(false)}if(e.key==='Escape'||!m&&e.key!=='Tab'&&e.key!=='Enter')return;if(m)card(false)}
+ if(m&&e.key==='/'){e.preventDefault();return card(!$('#keys').classList.contains('on'))}if($('#keys').classList.contains('on')){if(e.key==='Escape'){e.preventDefault();card(false)}if(e.key==='Escape'||!m&&e.key!=='Tab'&&e.key!=='Enter')return;if(m)card(false)}
  if(m&&e.key===','){e.preventDefault();return sheet(!setOn)}
  if(m&&e.key.toLowerCase()==='k'){e.preventDefault();return on?shut():menu('')}
  if(on){if(e.key==='Escape')shut();else if(e.key==='Enter'){e.preventDefault();fire(cur)}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();cur=(cur+(e.key==='ArrowDown'?1:-1)+hits.length)%Math.max(1,hits.length);draw()}return}
- if(e.code==='Space'&&!typing()&&!m&&!e.altKey){e.preventDefault();if(!e.repeat)talkDown();return}
  if(m&&e.key.toLowerCase()==='z'&&!typing()){e.preventDefault();return undo()}if(m&&/^[1-6]$/.test(e.key)){e.preventDefault();return go(PK[e.key-1])}
  if(e.key==='Escape'){if(typing())return document.activeElement.blur();if(setOn)return sheet(false);if(verdict)return act('unverdict');if(agent){agent=false;return panel()}return go('home')}
  if(typing()||m||e.altKey||e.target.type==='range')return;
@@ -761,13 +782,15 @@ addEventListener('keydown',e=>{if(e.isComposing||!data)return;const on=$('#cmd')
  if(place==='today'&&(e.key==='ArrowDown'||e.key==='ArrowUp')){const l=open_();if(!l.length)return;e.preventDefault();const i=l.findIndex(x=>x.id===pick);pick=l[Math.max(0,Math.min(l.length-1,i<0?0:i+(e.key==='ArrowDown'?1:-1)))].id;panel();$(`.t[data-id="${CSS.escape(pick)}"]`)?.scrollIntoView({block:'nearest'});return}
  if(place==='today'&&e.key==='Enter'&&pick&&document.activeElement.tagName!=='BUTTON')return act('check',pick,$(`.check[data-id="${CSS.escape(pick)}"]`));
  if(e.key.length===1&&/\S/.test(e.key)){e.preventDefault();menu(e.key)}});
-addEventListener('keyup',e=>{if(e.code==='Space'&&down){e.preventDefault();talkUp()}},true);addEventListener('blur',()=>{if(down)talkUp()});
+addEventListener('blur',()=>{if(down)talkUp()});
 
 /* ---------- staying in step with the menu bar list and with Claude's files ---------- */
 let snap='';
-async function refresh(){if(saving)return;const l=mac?null:localStorage.getItem('today-dashboard-local'),[d,b,w,c,s]=await Promise.all([l?JSON.parse(l):file('dashboard.json',null),file('brief.json',null),file('watch.json',{pages:[]}),file('council.json',{answers:[]}),st?null:mac?file('state.json',{}):JSON.parse(localStorage.getItem('today-state')||'null')||file('state.json',{})]);if(saving)return;if(denied){denied=false;if(!data)note_('Today cannot read its files. In System Settings, open Privacy & Security, then Files and Folders, and turn on Downloads for Today. Then open Today again.');return}
+let began=false;
+async function refresh(){if(saving)return;const l=mac?null:localStorage.getItem('today-dashboard-local'),[d,b,w,c,bd,s]=await Promise.all([l?JSON.parse(l):file('dashboard.json',null),file('brief.json',null),file('watch.json',{pages:[]}),file('council.json',{answers:[]}),file('board.json',null),st?null:mac?file('state.json',{}):JSON.parse(localStorage.getItem('today-state')||'null')||file('state.json',{})]);if(saving)return;if(denied){denied=false;if(!data)note_('Today cannot read its files. In System Settings, open Privacy & Security, then Files and Folders, and turn on Downloads for Today. Then open Today again.');return}
  if(!st)st={...blank(),...s};if(d||!data)data=norm(d);brief=b;watch=w;watch.pages??=[];council=c;readTodos();const k=JSON.stringify([data,b,w,c,todos,today()]);if(k!==snap&&!(typing()&&snap)){snap=k;paint()}
- if(watch.pages.length&&st.scout.checked!==today()&&Date.now()-(st.scout.tried||0)>18e5)scan();if(watch.shop&&Date.now()-(st.shop.at||0)>36e5)till()}
+ if(bd?.id&&bd.id!==st.board&&!typing()&&!WS.holding()){st.board=bd.id;const m=WS.design(bd);if(m){if(place==='build')panel(true);else if(began)go('build');say(m,false)}else saveState()}
+ began=true;if(watch.pages.length&&st.scout.checked!==today()&&Date.now()-(st.scout.tried||0)>18e5)scan();if(watch.shop&&Date.now()-(st.shop.at||0)>36e5)till()}
 window.addEventListener('storage',e=>{if(e.key===KEY){readTodos();if(!typing())paint()}if(e.key===SKEY){loadSettings();lookOn();if(setOn)drawSet();settings.accent!=='blue'?document.documentElement.dataset.accent=settings.accent:delete document.documentElement.dataset.accent;colours();paint()}if(e.key===THEME){e.newValue==='dark'?document.documentElement.dataset.theme='dark':delete document.documentElement.dataset.theme;colours();wake()}});
 addEventListener('focus',()=>{active=Date.now();refresh();wake()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();wake()}});addEventListener('resize',size);
 setInterval(()=>{if(!document.hidden&&document.hasFocus())refresh()},20000);

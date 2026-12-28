@@ -8,7 +8,7 @@ let pen=null,grab=null,bits=[],out=[],note='';
 const PI=Math.PI,TAU=PI*2,lim=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const un=(q,a,b)=>{let k=Math.cos(b),e=Math.sin(b);const y=q[1]*k+q[2]*e,z=q[2]*k-q[1]*e;k=Math.cos(a);e=Math.sin(a);return[q[0]*k-z*e,y,z*k+q[0]*e]};
 const book=()=>{st.builds??=[];if(!st.builds.length)st.builds.push({name:'First build',parts:[]});st.bi=lim(st.bi||0,0,st.builds.length-1);return st.builds[st.bi]},parts=()=>book().parts;
-const ctr=()=>({x:W/2,y:H*.46}),Z=()=>cam.z*lim(Math.min(W/1240,H/780),.45,1);
+const ctr=()=>({x:W/2,y:H*.46}),Z=()=>cam.z*lim(Math.min(W/1240,H/780),.45,1)*(1+cam.e*(pullback-1));let pullback=1;
 const see=(w,ex=[0,0,0])=>{const q=turn3([w[0]+ex[0]*cam.e,w[1]+ex[1]*cam.e,w[2]+ex[2]*cam.e],cam.y,cam.p).map(v=>v*Z()),f=1100/(1100-Math.min(q[2],760)),c=ctr();return[c.x+q[0]*f,c.y+q[1]*f,q[2]]};
 const flatXY=(x,y)=>{const c=ctr();return[(x-c.x)/Z(),(y-c.y)/Z()]};
 
@@ -52,14 +52,20 @@ function dots(p){const o=[],P=p.P,n=lim(Math.round(long(P,p.c)*p.s/2.6),50,620),
  if(p.c){const [a,b,c,d]=box(P),g=Math.max(7/p.s,Math.sqrt(Math.abs(area(P))/240));for(const z of lift?[h,-h]:[0])for(let y=b+g/2;y<d;y+=g)for(let x=a+g/2;x<c;x+=g)if(inside(P,x,y)&&!(p.hole&&Math.hypot(x,y)<p.hole))o.push([x,y,z,.34])}
  return o}
 const place3=(p,q)=>{const w=un([q[0]*p.s,q[1]*p.s,q[2]*p.s],p.r[0],p.r[1]);return[w[0]+p.o[0],w[1]+p.o[1],w[2]+p.o[2]]};
-function model(){const L=parts(),o=[],n=L.length,mid=[0,1,2].map(k=>L.reduce((a,p)=>a+p.o[k],0)/Math.max(1,n));bits=[];out=[];
+// taken apart like a drawing in a manual: every layer lifts off the one below, rings slide off what is inside them, and whatever sits around the middle moves outward
+function layers(L){const Q=L.map((p,i)=>{const k=skin(p);return{i,p,b:p.o[1]+k.B[1],h:k.B[1]-k.A[1],w:Math.max(k.B[0]-k.A[0],k.B[2]-k.A[2])}}).sort((a,b)=>b.b-a.b),mx=Q.reduce((a,q)=>[a[0]+q.p.o[0]/Q.length,a[1]+q.p.o[2]/Q.length],[0,0]);let G=[];
+ for(const q of Q){const g=G.at(-1);g&&Math.abs(g[0].b-q.b)<4?g.push(q):G.push([q])}
+ const F=[];for(const g of G){const mid=q=>Math.hypot(q.p.o[0]-mx[0],q.p.o[2]-mx[1])<Math.max(8,q.w*.12),c=g.filter(mid).sort((a,b)=>b.w-a.w),o=g.filter(q=>!mid(q));if(o.length&&c.length>1)F.push([c[0]],o,...c.slice(1).map(q=>[q]));else F.push(...c.map(q=>[q]),...(o.length?[o]:[]))}
+ const E=[];let up=0;const at=F.map(g=>{const y=up;up+=Math.max(...g.map(q=>q.h))*.55+34;return y}),base=Math.max(...Q.map(q=>q.b)),top=Math.min(...Q.map(q=>q.b-q.h)),shift=(at.at(-1)-(base+top))/2;let ext=60;
+ F.forEach((g,n)=>g.forEach(q=>{const e=E[q.i]=[(q.p.o[0]-mx[0])*.6,shift-at[n],(q.p.o[2]-mx[1])*.6];ext=Math.max(ext,Math.abs(q.p.o[1]+e[1])+q.h/2,Math.abs(q.p.o[0]+e[0])*.7+q.w/2)}));pullback=Math.min(1,300/(ext*to.z));return E}
+function model(){const L=parts(),o=[],n=L.length,mid=[0,1,2].map(k=>L.reduce((a,p)=>a+p.o[k],0)/Math.max(1,n));bits=[];out=[];const flat_=(p,i)=>[(p.o[0]-mid[0])*.9,(p.o[1]-mid[1])*.9+(i-(n-1)/2)*34,(p.o[2]-mid[2])*.9];pullback=1;const EX=n>1?L.every(isSolid)?layers(L):L.map(flat_):[[0,0,0]];
  // the board: a sheet of faint dots, so you can tell which way it is turned
  if(S.fall&&L.some(isSolid))for(let z=-9;z<=9;z++)for(let x=-12;x<=12;x++)o.push([x*46,FL,1.7,.26,-1,0,4,z*46,0,0,0,1]);
  else for(let y=-6;y<=6;y++)for(let x=-11;x<=11;x++)o.push([x*46,y*46,1.7,.2,-1,0,4,0,0,0,0,1]);
  if(S.mirror)for(let y=-70;y<=70;y++)o.push([0,y*4,1.5,.5,-1,0,4,0,0,0,0,1]);
  const G=L.map(dots),all=G.reduce((a,g)=>a+g.length,0),keep_=Math.min(1,10600/Math.max(1,all));
- L.forEach((p,i)=>{const at=[],now=seen(p).o,df=now.map((v,k)=>v-p.o[k]);out.push(n>1?[(p.o[0]-mid[0])*.9,(p.o[1]-mid[1])*.9+(i-(n-1)/2)*34,(p.o[2]-mid[2])*.9]:[0,0,0]);G[i].forEach((q,j)=>{if(keep_<1&&(j*.618034)%1>keep_)return;const w=place3(p,q);let e;
-   if(n>1)e=[(p.o[0]-mid[0])*.9,(p.o[1]-mid[1])*.9+(i-(n-1)/2)*34,(p.o[2]-mid[2])*.9];else{const a=Math.floor((Math.atan2(w[2]-p.o[2],w[0]-p.o[0])+PI)/TAU*5.999),c=(a+.5)/6*TAU-PI;e=[Math.cos(c)*62,Math.sign(w[1]-p.o[1])*48,Math.sin(c)*62]}for(let k=0;k<3;k++)w[k]+=df[k];
+ L.forEach((p,i)=>{const at=[],now=seen(p).o,df=now.map((v,k)=>v-p.o[k]);out.push(EX[i]);G[i].forEach((q,j)=>{if(keep_<1&&(j*.618034)%1>keep_)return;const w=place3(p,q);let e;
+   if(n>1)e=[...EX[i]];else{const a=Math.floor((Math.atan2(w[2]-p.o[2],w[0]-p.o[0])+PI)/TAU*5.999),c=(a+.5)/6*TAU-PI;e=[Math.cos(c)*62,Math.sign(w[1]-p.o[1])*48,Math.sin(c)*62]}for(let k=0;k<3;k++)w[k]+=df[k];
    o.push([w[0],w[1],Math.max(1.5,q[3]>.9?2.2:1.8),p.v===2?2:Math.min(1,q[3]*(p.v||1)),i,0,4,w[2],...e,1]);if(j%4===0)at.push([w,e])});bits.push(at)});return o}
 const hit=(x,y)=>{if(cam.e<.05){const h=shoot(x,y);if(h.k>=0)return h.k}let b=20,k=-1;bits.forEach((g,i)=>{for(const [w,e] of g){const q=see(w,e),d=Math.hypot(q[0]-x,q[1]-y);if(d<b-(k===i?0:.01)){b=d;k=i}}});return k};
 
@@ -197,6 +203,14 @@ function stands(){const U=units();if(!U.length)return'Nothing solid here yet';co
 // tip a whole part over about its own middle
 const tip=(p,b)=>{p.r=[p.r[0],b]};
 function bore(side){return one(p=>{if(!isSolid(p)||!p.c){return}if(p.k==='Square'&&p.m==='lift'&&!side&&!lies(p)&&Math.abs(p.r[1])<.1){const [w,h,d]=dims(p).map(v=>v/p.s);p.P=rect(w/2,d/2);p.h=h;p.r=[p.r[0],LIE]}const R=p.m==='round'?Math.max(...prof({...p,hole:0}).map(q=>q[0])):Math.min(...along(p.P,72,true).map(q=>Math.hypot(...q)));p.hole=p.hole?Math.min(R*.88,p.hole*1.35):R*.42},p=>!isSolid(p)||!p.c?'Lift it first, then I can drill it':p.ax?'That one already has a hole':'Drilled. Say it again for a wider hole')}
+// a design someone else wrote: today/board.json. sizes and places are in mm, y is how high its underside sits.
+// leave y out and the piece is dropped onto whatever is below it
+function design(D){const num=(v,a,b,z)=>Number.isFinite(+v)&&v!==null?lim(+v,a,b):z,L=[],n0=String(D.name||'Design').slice(0,40);
+ for(const q of (Array.isArray(D.pieces)?D.pieces:[]).slice(0,160)){const k=shape(String(q.shape||''));if(!k)continue;const z=(q.size||[]).map(v=>num(v,2,900,0)),p=make(k,z[0],z[1],z[2],{o:[0,0,0]}),rad=PI/180;
+  if(q.turn)p.r=[p.r[0]+num(q.turn,-720,720,0)*rad,p.r[1]];if(q.tip)p.r=[p.r[0],p.r[1]+num(q.tip,-360,360,0)*rad];if(q.red)p.v=2;if(q.hole)p.hole=num(q.hole,1,400,10)/2/p.s;if(q.name)p.nm=String(q.name).slice(0,30);if(!q.loose)p.g=`${String(q.group||n0).slice(0,40)} 1`;
+  const at=q.at||[0,null,0];carry([p],num(at[0],-900,900,0),num(at[2],-900,900,0));if(at[1]===null||at[1]===undefined)drop3([p],L);else p.o[1]+=FL-num(at[1],0,1500,0)-low([p]);L.push(p)}
+ if(!L.length)return null;keep();if(parts().length)st.builds.push({name:n0,parts:L}),st.bi=st.builds.length-1;else Object.assign(book(),{name:n0,parts:L});S.fall=true;S.tool='grab';S.sel=-1;to.e=0;land();solid();{const m=mid3(L),y=-Math.min(...L.map(p=>p.o[1]+skin(p).A[1]));to.z=lim(270/Math.max(60,m.w/2,m.d/2,y),.3,1.7)}from(L,120);S.v++;saveState();return`${n0} is on your board, ${L.length} pieces`}
+function spread(v){v=lim(v,0,1);if(!parts().length)return;const was=to.e>.5;if(v>0&&!to.e)solid();to.e=v;if(was!==v>.5)panel(true);wake()}
 const again=n=>{S.sel=n;panel();return n>=0?`${nameOf(parts()[n])}, ${mm(parts()[n])}`:''};
 
 /* ---------- drawing with the hand, the mouse or the trackpad ---------- */
@@ -290,5 +304,5 @@ RULES.push([/^(?:add |make |draw |give me )?(?:me )?(?:a |an |another )?(circle|
 const open=i=>{st.bi=i;S.sel=-1;S.v++;to.e=0;saveState();panel();return book().name};
 const order=q=>{for(const [r,f] of RULES){const m=r.exec(q);if(m){if(/^\^\(\?:open/.test(r.source)&&!st.builds?.some(b=>b.name.toLowerCase()===m[1].trim()))continue;return()=>f(m)}}return null};
 const gone=()=>{drop();for(const p of parts())where.delete(p);S.auto=false;fx.kind='';fx.go=0;fx.scan=-9999};
-return{S,cam,to,fx,un,see,view,down,move,up,drop,hit,order,open,tick:tick_,moving,gone,ctr,Z,parts,book,mesh,volume,stl,clean,dims,nameOf,bump:()=>{S.v++;S.sel=-1},ANY,THING,paint:paint3,unload,land,stands,drawing:()=>!!pen,holding:()=>!!grab,body(){const L=parts();if(!L.length)return null;const G=L.map(dots),n=G.reduce((a,g)=>a+g.length,0),o=[];let m=1;L.forEach((p,i)=>G[i].forEach((q,j)=>{if((j*.618034)%1>820/n)return;const w=place3(p,q);m=Math.max(m,Math.hypot(...w));o.push([...w,p.v===2?2:.45+q[3]*.5,1])}));return o.map(q=>[q[0]/m*1.05,q[1]/m*1.05,q[2]/m*1.05,q[3],q[4]])}}
+return{S,cam,to,fx,un,see,view,down,move,up,drop,hit,order,open,tick:tick_,moving,gone,ctr,Z,parts,book,mesh,volume,stl,clean,dims,nameOf,bump:()=>{S.v++;S.sel=-1},ANY,THING,design,spread,paint:paint3,unload,land,stands,drawing:()=>!!pen,holding:()=>!!grab,body(){const L=parts();if(!L.length)return null;const G=L.map(dots),n=G.reduce((a,g)=>a+g.length,0),o=[];let m=1;L.forEach((p,i)=>G[i].forEach((q,j)=>{if((j*.618034)%1>820/n)return;const w=place3(p,q);m=Math.max(m,Math.hypot(...w));o.push([...w,p.v===2?2:.45+q[3]*.5,1])}));return o.map(q=>[q[0]/m*1.05,q[1]/m*1.05,q[2]/m*1.05,q[3],q[4]])}}
 })();

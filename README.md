@@ -91,7 +91,17 @@ Press **⌘K** to find or do anything and **⌘Z** to undo.
 
 ### Talking to it
 
-Tap **space** and it keeps listening until you tap again, or hold space (or **⌥J** anywhere) for one sentence. It stops by itself after 3 quiet minutes. Say it your own way: common orders run at once, and anything else goes to Apple's own model on your Mac, which picks one action from a fixed list in about 2 seconds (`mac/brain.swift`). Talk that is not meant for the app should do nothing. The agent shakes with your voice: low sounds swell it, high ones make it fizz. When it answers, the same dots come apart, spell the answer, and turn back into the ball. Plain questions work too, like "what time is it" or "when is the essay due". Speech is recognised on your Mac. The model runs on your Mac too, with no account and nothing sent. It needs macOS 26 and Apple Intelligence on; without them the fixed orders still work.
+Press **⌥J** in any app and it keeps listening until you press it again, or hold it for one sentence. It always uses the Mac's own microphone, because opening the one on Bluetooth earbuds drops them to phone call quality. It stops by itself after 3 quiet minutes. Say it your own way: common orders run at once, and anything else goes to Apple's own model on your Mac, which picks one action from a fixed list in about 2 seconds (`mac/brain.swift`). Talk that is not meant for the app should do nothing. The agent shakes with your voice: low sounds swell it, high ones make it fizz. When it answers, the same dots come apart, spell the answer, and turn back into the ball. Plain questions work too, like "what time is it" or "when is the essay due". Speech is recognised on your Mac. The model runs on your Mac too, with no account and nothing sent. It needs macOS 26 and Apple Intelligence on; without them the fixed orders still work.
+
+It can answer out loud too: run `./mac/voice.sh` once to get the open source Kokoro voice (about 200 MB, runs on your Mac). Say "stop talking" or "talk to me", or choose in settings. Small confirmations stay on screen.
+
+### Your hands
+
+Say "use my hands" and the camera follows them. Each one is drawn on the page in dots. Pinch to press or pick up a piece, pinch with both to turn and zoom, or open both hands and pull them apart to take the build to pieces. No picture is shown, kept or sent.
+
+### Designs from a file
+
+Save `today/board.json` and it lands on the board a moment later: `{"id": "new each time", "name": "Crane", "pieces": [{"shape": "box", "size": [w, h, d], "at": [x, y, z], "turn": 45, "tip": 0, "hole": 20, "red": true, "name": "Arm"}]}`. Everything is in mm. `y` is how high the underside sits; leave it null to drop the piece onto whatever is below. Pieces move as one until you say "ungroup"; `"loose": true` keeps one separate.
 
 - **Moving around:** "open up", "go to Scout", "show me SAT practice", "what's first", "done", "next", "go back", "scroll down", "look ahead two weeks", "dark mode", "undo", "stop listening"
 - **In Build:** "add a ring", "lift it", "make it round", "make it 200 millimeters tall", "make it red", "take it apart", "put it back", "scan it", "launch it", "turn it left", "zoom in", "write hello", "call it moon rocket", "3D print it"
