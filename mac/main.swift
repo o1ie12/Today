@@ -185,6 +185,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { guard let me = self, !me.mouth.talking else { return }; me.voice.deafen(false) }
         }
         mouth.level = { [weak self] v in self?.js("voice('level', v)", ["v": v]) }
+        hands.host = { [weak self] in self?.window.contentView }
         hands.tell = { [weak self] e, v in self?.js("hands(e, v)", ["e": e, "v": v]) }
         // Menu bar panel
         let panelView = makeWebView(size: NSSize(width: 340, height: 460), ctx: "panel")
@@ -433,13 +434,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             wv.frame = glass.bounds
             wv.autoresizingMask = [.width, .height]
             glass.addSubview(wv)
+            wheelKind = ""
             window.makeFirstResponder(wv)
         }
         // The page cannot tell a mouse wheel from a trackpad, and in Build one zooms while the other turns
         if wheelWatch == nil {
             wheelWatch = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
-                guard let self, let web = self.web, e.window === self.window, !e.hasPreciseScrollingDeltas else { return e }
-                if e.timestamp - self.wheelTold > 0.3 { self.wheelTold = e.timestamp; web.evaluateJavaScript("wheelMouse=Date.now();0") }
+                guard let self, let web = self.web, e.window === self.window else { return e }
+                // fingers have a beginning and an end, a wheel never does. some mice scroll as finely as a trackpad, so that alone says nothing
+                let kind = !e.phase.isEmpty || !e.momentumPhase.isEmpty ? "pad" : e.hasPreciseScrollingDeltas ? "fine" : "notch"
+                if kind != self.wheelKind { self.wheelKind = kind; web.evaluateJavaScript("wheelKind='\(kind)';0") }
                 return e
             }
         }
@@ -455,7 +459,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     }
 
     private var wheelWatch: Any?
-    private var wheelTold: TimeInterval = 0
+    private var wheelKind = ""
     var panelWebView: WKWebView? { popover.contentView?.subviews.first as? WKWebView }
 
     @objc func clicked() {

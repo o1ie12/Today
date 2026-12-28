@@ -97,7 +97,7 @@ It can answer out loud too: run `./mac/voice.sh` once to get the open source Kok
 
 ### Your hands
 
-Click "Use my hands" in Build, or say it, and the camera follows them. Each one is drawn on the page in dots. Pinch to press or pick up a piece, pinch with both to turn and zoom, or open both hands and pull them apart to take the build to pieces. No picture is shown, kept or sent.
+Click "Use my hands" in Build, or say it, and the camera follows them. Each one is drawn on the page in dots. Pinch to press or pick up a piece, pinch with both to turn and zoom, or open both hands and pull them apart to take the build to pieces. A piece you hold stays as far away as it was, so up is up. Rest it over another piece and let go to put it on top. A small live picture in the corner shows what the camera sees; it is never kept or sent.
 
 ### Designs from a file
 
