@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 APP="build/Today.app"
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web"
 
-nice -n 19 swiftc -O -target arm64-apple-macos13.0 main.swift -o "$APP/Contents/MacOS/Today"
+nice -n 19 swiftc -O -target arm64-apple-macos13.0 main.swift voice.swift -o "$APP/Contents/MacOS/Today"
 cp ../index.html ../dashboard.html ../icon.svg ../icon-512.png "$APP/Contents/Resources/web/"
 
 # App icon from icon-512.png
@@ -25,7 +25,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>Today</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>3.0</string>
+  <key>CFBundleShortVersionString</key><string>4.0</string>
+  <key>NSMicrophoneUsageDescription</key><string>Today listens only while you hold the key, and turns your words into text on this Mac.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Your words are recognised on this Mac and are not sent anywhere.</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
 </dict></plist>
 PLIST

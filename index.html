@@ -172,7 +172,7 @@
       <form id="f"><input id="new" placeholder="What’s next?" autocomplete="off" autofocus></form>
       <ul id="list"></ul>
       <div class="count" id="count"></div>
-      <div class="links"><button class="settings-link" id="openSettings">settings</button><button class="settings-link panel-only" id="openApp">dashboard ↗</button></div>
+      <div class="links"><button class="settings-link" id="openSettings">settings</button><button class="settings-link panel-only" id="openApp">open Today ↗</button></div>
     </section>
     <aside>
       <div class="streak">
@@ -211,6 +211,7 @@
       <li><kbd>⌘</kbd><kbd>↑</kbd> <kbd>⌘</kbd><kbd>↓</kbd> move a task up or down</li>
       <li><kbd>esc</kbd> back to the input</li>
       <li class="mac-only-inline"><kbd>⌥</kbd><kbd>⌘</kbd><kbd>T</kbd> open the menu bar panel from anywhere</li>
+      <li class="mac-only-inline">hold <kbd>⌥</kbd><kbd>J</kbd> talk to Today from anywhere</li>
     </ul>
 
     <h2>backup</h2>
@@ -221,6 +222,7 @@
 
     <h2>updates</h2>
     <ul class="changelog">
+      <li><b>4.0</b> · Dec 2026: the dashboard is now four places: Today, Scout, Progress and Memory. Moving lights draw your day, your dates and your progress. Search your notes, move a task to tomorrow, undo anything, press ⌘K to find anything, or hold space to talk. The menu bar list is unchanged.</li>
       <li><b>3.0</b> · Dec 2026: opening the app now shows a dashboard for the semester: this week, deadlines, areas, goals, monthly numbers and a Sunday review. The menu bar keeps the quick task list, and both share the same tasks.</li>
       <li><b>2.1</b> · Dec 2026: simpler. Nothing gets added to your list automatically, and a cleaner, more formal typeface style.</li>
       <li><b>2.0</b> · Nov 2026 — Daytick is now Today: a new blue-on-cream look, your plan from schedule.md added each morning with a plan tag, a tomorrow peek, a load line, accent colors and a day-start setting.</li>
@@ -248,7 +250,7 @@
   let settings = { font:'m', menubar:'full', dock:'on', count:'on', accent:'blue', dayStart:'4' };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY))); } catch {}
   let sideOpen = false;
-  const PANEL_W = 340, SIDE_W = 300, VERSION = '3.0';
+  const PANEL_W = 340, SIDE_W = 300, VERSION = '4.0';
   // Task: { id, text, done, doneOn: 'YYYY-MM-DD' | null, addedOn: 'YYYY-MM-DD' }
   let todos = [], selected = null;
   try { todos = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
@@ -276,6 +278,8 @@
   const now = () => new Date(Date.now() - (+settings.dayStart || 0) * 36e5);
   const today = () => ymd(now());
   const isArchived = t => t.done && t.doneOn < today();
+  // Moved to a later day in the main window: hidden here until that day
+  const isLater = t => !t.done && t.on > today();
   const daysBetween = (a, b) => a ? Math.round((new Date(b + 'T00:00') - new Date(a + 'T00:00')) / 864e5) : 0;
   const remove = t => { todos = todos.filter(x => x !== t); };
 
@@ -285,7 +289,7 @@
   let lastStatus = '';
   function sendStatus() {
     const mac = window.webkit?.messageHandlers?.todo; if (!mac || ctx !== 'panel') return;
-    const day = today(), active = todos.filter(t => !isArchived(t));
+    const day = today(), active = todos.filter(t => !isArchived(t) && !isLater(t));
     const perDay = {};
     for (let i = 0; i < 7; i++) perDay[ymd(addDays(now(), -i))] = 0;
     todos.forEach(t => { if (t.done && t.doneOn in perDay) perDay[t.doneOn]++; });
@@ -293,6 +297,7 @@
       app:'Today', version:VERSION, day,
       open: active.filter(t => !t.done).map(t => ({ text:t.text, waitingDays:daysBetween(t.addedOn, day) })),
       doneToday: active.filter(t => t.done).map(t => ({ text:t.text })),
+      later: todos.filter(isLater).map(t => ({ text:t.text, on:t.on })),
       doneLast7Days: perDay
     }, null, 2);
     if (status !== lastStatus) { lastStatus = status; mac.postMessage({ status }); }
@@ -430,7 +435,7 @@
   });
 
   function render() {
-    const active = todos.filter(t => !isArchived(t));
+    const active = todos.filter(t => !isArchived(t) && !isLater(t));
     $('list').replaceChildren(...active.map(t => row(t, true)));
     const left = active.filter(t => !t.done).length;
     $('count').textContent = active.length ? `${left} left` : '';
@@ -507,7 +512,7 @@
     if (!['today', 'daytick'].includes(d?.app) || !Array.isArray(d.todos)) { backupMsg("That file isn't a Today backup."); return false; }
     todos = d.todos.filter(t => t && typeof t.text === 'string').map(t => ({
       id: t.id || crypto.randomUUID(), text: t.text, done: !!t.done, doneOn: t.done ? (t.doneOn || today()) : null,
-      addedOn: t.addedOn || today()
+      addedOn: t.addedOn || today(), ...(t.on ? { on: t.on } : {}), ...(t.put ? { put: t.put } : {})
     }));
     if (d.settings) Object.assign(settings, d.settings);
     try {

@@ -17,7 +17,7 @@ Requires macOS 13 or later.
 Yes. macOS shows this warning for any app that isn't registered with Apple's paid developer program; it doesn't mean anything is wrong with the app. Today is:
 
 - **Open source:** every line of code is in this repo, and you can build it yourself (see below).
-- **Private:** your tasks are stored only on your Mac. It makes no network connections at all. Nothing is uploaded, tracked or downloaded.
+- **Private:** your tasks are stored only on your Mac. Nothing is uploaded or tracked. The app goes online only if you list web pages in your own `today/watch.json`; then it reads those pages and nothing else.
 - **Tiny:** under 1 MB, no installers, no background services.
 
 **To open it the first time:**
@@ -51,7 +51,7 @@ This removes the "downloaded from the internet" flag so macOS stops asking.
 
 ## Status file
 
-If the folder `~/Downloads/claude` exists, Today writes `today_status.json` there (what's open, what's done, what's been waiting). It stays on your Mac. Nothing is read from it and nothing is added to your list.
+If the folder `~/Downloads/claude` exists, Today writes `today_status.json` there (what's open, what's done, what's been waiting). It stays on your Mac. Suggestions from the dashboard files below join your list only when you click them.
 
 ## Web version
 
@@ -71,6 +71,25 @@ Needs Xcode Command Line Tools (`xcode-select --install`).
 
 MIT: free to use, change and share.
 
-## Dashboard (3.0)
+## Dashboard (4.0)
 
-The app window is now the semester dashboard: Today, Week, Areas, Deadlines, Goals and Review. Click the app (or the "dashboard" link in the menu bar panel) to open it; the menu bar panel stays the quick task list. Tasks are shared with the menu bar list. Events, areas, goals, monthly numbers and reviews are saved to `today_dashboard.json` in the same folder as `today_status.json`, so they can be edited by hand (or by Claude) and the window picks up changes within about 20 seconds.
+The app window has four places. The menu bar panel stays the quick task list, and both share the same tasks.
+
+- **Today:** your list, the one thing that matters this week, countdowns, and a ring that fills as you finish. Click a task to move it to tomorrow, rename it or delete it.
+- **Scout:** the week, every deadline, and how far away each one is. It can read official pages once a day and flag a date that changed.
+- **Progress:** tasks done, goals, monthly numbers, areas and the Sunday review.
+- **Memory:** search the notes in your folder, and keep questions that need both sides argued.
+
+Press **⌘K** to find anything and **⌘Z** to undo. Hold **space** in the window, or **⌥J** anywhere, to talk. Speech is recognised on your Mac, and there is no AI inside the app.
+
+### Files
+
+Everything is plain JSON in `~/Downloads/claude`, so you (or Claude) can edit it by hand. All of it is optional.
+
+| File | What it holds |
+|---|---|
+| `today_dashboard.json` | Events, countdowns, weekly blocks, areas, goals, numbers, reviews |
+| `today/brief.json` | Suggested tasks and notes for one date |
+| `today/watch.json` | Pages to check once a day, an optional shop to count, names for notes |
+| `today/council.json` | Answers to the questions you asked in Memory |
+| `today/state.json` | Written by the app. Do not edit it |

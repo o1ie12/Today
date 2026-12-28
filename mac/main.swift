@@ -2,6 +2,7 @@
 // Serves the bundled web files from a custom app:// scheme so localStorage persists.
 // The bundle ID and the app://todo origin stay the same as Daytick's, so existing tasks and history carry over.
 // The page's status (open, done, carried) is written to today_status.json, by default in ~/Downloads/claude.
+// The folder "today" next to it holds what Claude leaves for the app (brief, watch, council) and state.json, which the app writes.
 import Cocoa
 import WebKit
 import Carbon.HIToolbox
@@ -15,15 +16,37 @@ var statusDir: URL {
     return URL(fileURLWithPath: NSString(string: path).expandingTildeInPath).deletingLastPathComponent()
 }
 
+var moreDir: URL { statusDir.appendingPathComponent("today") }
+
+// Every .md note in the folder, for searching. Read-only, and it stays on this Mac.
+func notes() -> Data {
+    var out: [[String: String]] = []
+    let base = statusDir.resolvingSymlinksInPath().path + "/"
+    if let e = FileManager.default.enumerator(at: statusDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants]) {
+        for case let u as URL in e {
+            if u.lastPathComponent == "node_modules" { e.skipDescendants(); continue }
+            guard u.pathExtension == "md", u.lastPathComponent != "drops.md",
+                  let t = try? String(contentsOf: u, encoding: .utf8), t.utf8.count < 400_000 else { continue }
+            out.append(["f": u.resolvingSymlinksInPath().path.replacingOccurrences(of: base, with: ""), "t": t])
+        }
+    }
+    return (try? JSONSerialization.data(withJSONObject: out.sorted { $0["f"]! < $1["f"]! })) ?? Data("[]".utf8)
+}
+
 final class SchemeHandler: NSObject, WKURLSchemeHandler {
     let root = Bundle.main.resourceURL!.appendingPathComponent("web")
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         var path = task.request.url?.path ?? "/"
         if path == "/" || path.isEmpty { path = "/index.html" }
         // The dashboard's data lives next to today_status.json, so Claude can read and edit it
-        let file = path == "/data/dashboard.json" ? statusDir.appendingPathComponent("today_dashboard.json")
-                                                  : root.appendingPathComponent(path)
-        guard let data = try? Data(contentsOf: file) else {
+        let file: URL
+        switch path {
+        case "/data/dashboard.json": file = statusDir.appendingPathComponent("today_dashboard.json")
+        case "/data/brief.json", "/data/watch.json", "/data/council.json", "/data/state.json":
+            file = moreDir.appendingPathComponent(String(path.dropFirst(6)))
+        default: file = root.appendingPathComponent(path)
+        }
+        guard let data = path == "/data/notes.json" ? notes() : try? Data(contentsOf: file) else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
         let types = ["html": "text/html", "js": "text/javascript", "svg": "image/svg+xml", "json": "application/json",
@@ -113,7 +136,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var statusItem: NSStatusItem!
     var popover: MenuPanel!
     var window: NSWindow!
-    var hotKey: EventHotKeyRef?
+    var hotKey: EventHotKeyRef?, talkKey: EventHotKeyRef?
+    let voice = Voice()
+    var web: WKWebView? { window.contentView as? WKWebView }
+    func js(_ code: String, _ args: [String: Any] = [:]) { web?.callAsyncJavaScript(code, arguments: args, in: nil, in: .page, completionHandler: nil) }
 
     // Each view gets its own web view; they share one data store, and the page
     // listens for storage events, so the window and the panel stay in sync.
@@ -132,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        voice.tell = { [weak self] e, v in self?.js("voice(e, v)", ["e": e, "v": v]) }
         // Menu bar panel
         let panelView = makeWebView(size: NSSize(width: 340, height: 460), ctx: "panel")
         popover = MenuPanel(content: panelView)
@@ -152,7 +179,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         window.titlebarAppearsTransparent = true
         window.backgroundColor = NSColor(red: 0xF6/255, green: 0xF1/255, blue: 0xE6/255, alpha: 1)
         window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 480, height: 480)
+        window.minSize = NSSize(width: 560, height: 560)
         window.contentView = makeWebView(size: window.frame.size, ctx: "dash", page: "dashboard.html")
         window.setFrameAutosaveName("MainWindow")
         if !window.setFrameUsingName("MainWindow") { window.center() }
@@ -180,6 +207,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if body["open"] as? String == "window" { showWindow() }
         if body["open"] as? String == "dashboard" { showDashboard() }
         if let json = body["dash"] as? String { writeDashboard(json) }
+        if let json = body["state"] as? String { writeState(json) }
+        if let t = body["copy"] as? String { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string) }
+        if let l = body["link"] as? String, let u = URL(string: l), u.scheme == "https" { NSWorkspace.shared.open(u) }
+        if let id = body["fetch"] as? String, let u = URL(string: body["url"] as? String ?? ""), u.scheme == "https" { read(u, id) }
+        if let f = body["note"] as? String, f.hasSuffix(".md"), !f.contains("..") { NSWorkspace.shared.open(statusDir.appendingPathComponent(f)) }
+        if let n = body["names"] as? String { voice.names = n.components(separatedBy: "\n") }
+        if body["listen"] != nil { voice.listen() }
+        if body["stop"] != nil { voice.stop() }
+        if body["haptic"] != nil { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
         // Tasks left, shown next to the menu bar icon (0 hides it)
         if let n = body["count"] as? Int {
             statusItem.button?.title = n > 0 ? " \(n)" : ""
@@ -213,6 +249,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         do { try json.write(to: dir.appendingPathComponent("today_dashboard.json"), atomically: true, encoding: .utf8) }
         catch { alert("Couldn't save the dashboard", error.localizedDescription) }
+    }
+
+    // today/state.json: questions for Council, what was cleared, and what the watched pages said last time
+    func writeState(_ json: String) {
+        guard FileManager.default.fileExists(atPath: statusDir.path) else { return }
+        do {
+            try FileManager.default.createDirectory(at: moreDir, withIntermediateDirectories: true)
+            try json.write(to: moreDir.appendingPathComponent("state.json"), atomically: true, encoding: .utf8)
+        } catch { alert("Couldn't save", error.localizedDescription) }
+    }
+
+    // Reads a page listed in today/watch.json. Nothing about you is sent, only the request for the page.
+    func read(_ u: URL, _ id: String) {
+        var r = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 25)
+        r.setValue("Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Safari/605.1.15", forHTTPHeaderField: "User-Agent")
+        URLSession.shared.dataTask(with: r) { d, res, _ in
+            let ok = (res as? HTTPURLResponse)?.statusCode == 200 && (d?.count ?? 0) < 4_000_000
+            let text = ok ? String(decoding: d ?? Data(), as: UTF8.self) : ""
+            DispatchQueue.main.async { self.js("got(id, ok, text)", ["id": id, "ok": ok, "text": text]) }
+        }.resume()
     }
 
     // The app window is the dashboard; the menu bar panel is the quick task list
@@ -323,7 +379,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     func showMenu() {
         let menu = NSMenu()
-        menu.addItem(withTitle: "Open Dashboard", action: #selector(showWindow), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Open Today", action: #selector(showWindow), keyEquivalent: "").target = self
         let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
@@ -346,17 +402,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
     }
 
-    // Global ⌥⌘T toggles the menu bar panel (Carbon hot keys need no Accessibility permission).
+    // Global ⌥⌘T toggles the menu bar panel; ⌥J, held, talks to the window (Carbon hot keys need no Accessibility permission).
     func registerHotKey() {
-        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, ctx in
+        var kinds = [EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
+                     EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased))]
+        InstallEventHandler(GetApplicationEventTarget(), { _, event, ctx in
             let me = Unmanaged<AppDelegate>.fromOpaque(ctx!).takeUnretainedValue()
-            DispatchQueue.main.async { me.togglePanel() }
+            var key = EventHotKeyID()
+            GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                              MemoryLayout<EventHotKeyID>.size, nil, &key)
+            let down = GetEventKind(event) == UInt32(kEventHotKeyPressed), id = key.id
+            DispatchQueue.main.async {
+                if id == 1 { if down { me.togglePanel() } }
+                else {
+                    if down { me.popover.performClose(nil); me.window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
+                    me.js(down ? "talkDown()" : "talkUp()")
+                }
+            }
             return noErr
-        }, 1, &spec, Unmanaged.passUnretained(self).toOpaque(), nil)
-        RegisterEventHotKey(UInt32(kVK_ANSI_T), UInt32(cmdKey | optionKey),
-                            EventHotKeyID(signature: OSType(0x54444f21), id: 1),
+        }, 2, &kinds, Unmanaged.passUnretained(self).toOpaque(), nil)
+        RegisterEventHotKey(UInt32(kVK_ANSI_T), UInt32(cmdKey | optionKey), EventHotKeyID(signature: OSType(0x54444f21), id: 1),
                             GetApplicationEventTarget(), 0, &hotKey)
+        RegisterEventHotKey(UInt32(kVK_ANSI_J), UInt32(optionKey), EventHotKeyID(signature: OSType(0x54444f21), id: 2),
+                            GetApplicationEventTarget(), 0, &talkKey)
     }
 }
 
