@@ -20,7 +20,10 @@ final class Brain {
         ("settings", "open settings"), ("stop_listening", "stop listening to me"), ("hands_on", "control with my hands and the camera"), ("hands_off", "turn the camera off"),
         ("ask_time", "what time or day it is"), ("ask_plan", "what to do now or next"), ("ask_schedule", "what is planned; detail = today or tomorrow"),
         ("ask_when", "when something is, or how long is left; detail = its name"), ("search_notes", "find something in my notes; detail = what to find"),
-        ("build_add", "add a shape; detail = box, ball, tube, cone, ring, circle, square, triangle or line"), ("build_lift", "make a flat drawing 3D"),
+        ("build_add", "add a plain shape; detail = box, ball, tube, cone, ring, pyramid, wedge, plate, pole, wheel, gear, star, heart, arch, stairs, cup, pipe, circle, square, triangle or line"),
+        ("build_make", "build a whole object from pieces; detail = table, chair, stool, house, castle, tower, robot, rocket, car, truck, bridge, lamp, snowman, tree, cake, trophy, bed, sofa, shelf, desk, phone stand or temple"),
+        ("build_stack", "pile all the parts on top of each other"), ("build_row", "put all the parts in a row"), ("build_balance", "ask if it will stand, fall or is balanced"),
+        ("build_hole", "make a hole in it"), ("build_lay", "lay it on its side"), ("build_stand", "stand it upright"), ("build_join", "glue the parts into one"), ("build_lift", "make a flat drawing 3D"),
         ("build_round", "make it round"), ("build_flat", "make it flat"), ("build_apart", "take it apart, see inside"), ("build_together", "put it back together"),
         ("build_scan", "scan or measure it"), ("build_launch", "launch it, make it fly"), ("build_spin", "keep it turning, or stop turning"),
         ("build_bigger", "make it larger"), ("build_smaller", "make it smaller"), ("build_thicker", "make it thicker"), ("build_red", "colour the shape red"),
@@ -45,6 +48,11 @@ final class Brain {
         """ + choices(build).map { "\($0.0): \($0.1)" }.joined(separator: "\n") + "\n\nExamples:\n" + (build ? """
         "put a globe on it" action build_add, detail ball
         "slap a cylinder on there" action build_add, detail tube
+        "I need somewhere to sit" action build_make, detail chair
+        "how about a little place to live" action build_make, detail house
+        "pile them all up" action build_stack
+        "is that going to fall over" action build_balance
+        "poke a hole through it" action build_hole
         "give it some depth" action build_lift
         "I want to see what is inside" action build_apart
         "what size is it" action build_scan
