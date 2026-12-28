@@ -157,6 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var window: NSWindow!
     var hotKey: EventHotKeyRef?, talkKey: EventHotKeyRef?
     let voice = Voice(), hands = Hands()
+    let brain = Brain()
     var web: WKWebView? { window.contentView?.subviews.first as? WKWebView }
     func js(_ code: String, _ args: [String: Any] = [:]) { web?.callAsyncJavaScript(code, arguments: args, in: nil, in: .page, completionHandler: nil) }
 
@@ -237,6 +238,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if let id = body["fetch"] as? String, let u = URL(string: body["url"] as? String ?? ""), u.scheme == "https" { read(u, id) }
         if let f = body["note"] as? String, f.hasSuffix(".md"), !f.contains("..") { NSWorkspace.shared.open(statusDir.appendingPathComponent(f)) }
         if let n = body["names"] as? String { voice.names = n.components(separatedBy: "\n") }
+        if let words = body["think"] as? String {
+            let id = body["id"] as? Int ?? 0
+            brain.read(words, place: body["place"] as? String ?? "") { [weak self] a, d in self?.js("thought(id, a, d)", ["id": id, "a": a, "d": d]) }
+        }
+        if let place = body["warm"] as? String { brain.warm(place == "build") }
         if body["listen"] != nil { voice.listen() }
         if body["stop"] != nil { voice.stop() }
         if let on = body["ears"] as? Bool { voice.keepListening(on) }

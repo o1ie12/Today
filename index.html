@@ -226,6 +226,7 @@
 
     <h2>updates</h2>
     <ul class="changelog">
+      <li><b>7.2</b> · Dec 2026: say orders your own way. Apple’s model on your Mac works out what you meant, with no account and nothing sent. If it cannot do something, it shows what it heard. Dates given as a weekday, like “dentist Friday”, work again. All shortcuts are on one card, from settings or ⌘/.</li>
       <li><b>7.1</b> · Dec 2026: the dots shake with your voice, and answers are spelled by the same dots before they turn back into the agent. Ask plain questions like “what time is it” without saying a name first.</li>
       <li><b>7.0</b> · Dec 2026: no more tabs in the window. Click a task, a date or a place and the whole page breaks into dots and becomes it. A new Build place: draw in dots, lift it into 3D, take it apart, scan it, launch it, and save it for a 3D printer. Tap space and move everything with your voice, or say “use my hands” to pinch and grab in front of the camera.</li>
       <li><b>6.0</b> · Dec 2026: the window opens on a welcome screen with an agent made of dots. Click it and it unfolds into your places. A glass bar at the bottom replaces the sidebar, the clock and day ring are back, and Council has its own table. Settings open on the right side of the window. Graphite and black and white colours, plainer type and icons, and your tasks and dates circle the agent.</li>
@@ -258,7 +259,7 @@
   let settings = { font:'m', menubar:'full', dock:'on', count:'on', accent:'blue', dayStart:'4' };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY))); } catch {}
   let sideOpen = false;
-  const PANEL_W = 340, SIDE_W = 300, VERSION = '7.1';
+  const PANEL_W = 340, SIDE_W = 300, VERSION = '7.2';
   // Task: { id, text, done, doneOn: 'YYYY-MM-DD' | null, addedOn: 'YYYY-MM-DD' }
   let todos = [], selected = null;
   try { todos = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}

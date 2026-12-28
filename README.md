@@ -71,7 +71,7 @@ Needs Xcode Command Line Tools (`xcode-select --install`).
 
 MIT: free to use, change and share.
 
-## Dashboard (7.1)
+## Dashboard (7.2)
 
 The app window is made of macOS glass and opens on a welcome screen. The menu bar panel stays the quick task list, and both share the same tasks.
 
@@ -91,7 +91,7 @@ Press **⌘K** to find or do anything and **⌘Z** to undo.
 
 ### Talking to it
 
-Tap **space** and it keeps listening until you tap again, or hold space (or **⌥J** anywhere) for one sentence. It stops by itself after 3 quiet minutes. It acts only on orders it knows, so other talk does nothing. The agent shakes with your voice: low sounds swell it, high ones make it fizz. When it answers, the same dots come apart, spell the answer, and turn back into the ball. Plain questions work too, like "what time is it" or "when is the essay due". For anything else, start with "Jarvis". Speech is recognised on your Mac, and there is no AI inside the app.
+Tap **space** and it keeps listening until you tap again, or hold space (or **⌥J** anywhere) for one sentence. It stops by itself after 3 quiet minutes. Say it your own way: common orders run at once, and anything else goes to Apple's own model on your Mac, which picks one action from a fixed list in about 2 seconds (`mac/brain.swift`). Talk that is not meant for the app should do nothing. The agent shakes with your voice: low sounds swell it, high ones make it fizz. When it answers, the same dots come apart, spell the answer, and turn back into the ball. Plain questions work too, like "what time is it" or "when is the essay due". Speech is recognised on your Mac. The model runs on your Mac too, with no account and nothing sent. It needs macOS 26 and Apple Intelligence on; without them the fixed orders still work.
 
 - **Moving around:** "open up", "go to Scout", "show me SAT practice", "what's first", "done", "next", "go back", "scroll down", "look ahead two weeks", "dark mode", "undo", "stop listening"
 - **In Build:** "add a ring", "lift it", "make it round", "make it 200 millimeters tall", "make it red", "take it apart", "put it back", "scan it", "launch it", "turn it left", "zoom in", "write hello", "call it moon rocket", "3D print it"
