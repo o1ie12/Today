@@ -189,22 +189,16 @@ const shapes={dial:()=>{const o=[];for(let i=0;i<150;i++)for(let j=0;j<3;j++){co
  steps:()=>{const o=[];for(let c=0;c<5;c++)for(let y=0;y<(c+1)*3;y++)for(let a=0;a<3;a++)for(let b=0;b<3;b++)o.push([(c-2)*.42+(a-1)*.11,.85-y*.12,(b-1)*.11]);return o},
  pages:()=>{const o=[];for(const e of[-1,1])for(let i=0;i<15;i++)for(let j=0;j<21;j++){const x=.05+i*.067,y=(j-10)*.068,ink=i>2&&i<12&&j>2&&j<18&&j%3===0;o.push([e*x,y+.16*Math.sin(x*2.9)*-1,(ink?.09:0)+x*.3])}return o}};
 // a point is [x, y, size, brightness (2 is red), sweep angle, 0, kind, z, four numbers for that kind]
-// kinds: 0 flat on the page, 1 part of the agent, 2 a small symbol that turns, 3 a ring around the agent
-const BODY=(()=>{const o=[],C=fib(28),tone=C.map(()=>rnd()),out=C.map(()=>rnd());
- for(const p of fib(5600)){if(p[2]>.885)continue;let a=-2,b=-2,k=0;C.forEach((c,i)=>{const d=c[0]*p[0]+c[1]*p[1]+c[2]*p[2];if(d>a){b=a;a=d;k=i}else if(d>b)b=d});if(a-b<.035)continue;const r=1+out[k]*.06;o.push([p[0]*r,p[1]*r,.042,.36+tone[k]*.4+(a-b<.075?.2:0),undefined,0,1,p[2]*r,...C[k],k*1.7])}
- for(const p of fib(1500))o.push([p[0]*.84,p[1]*.84,.088,1,undefined,0,1,p[2]*.84,0,0,0,0]);
- // the eye: rings that slide forward when you come close
- for(const [deg,n,s,v,z,push] of [[27,150,.036,1,1.03,.35],[24,130,.03,.7,1.04,.5],[17,84,.034,1,1.05,.9],[14.4,70,.024,.6,1.05,1],[6.4,30,.036,1,1.07,1.5],[4,18,.034,1,1.08,1.6],[1.5,6,.034,1,1.08,1.6]])for(let i=0;i<n;i++){const a=i/n*T,q=deg/360*T;o.push([Math.sin(q)*Math.cos(a)*z,Math.sin(q)*Math.sin(a)*z,s,v,undefined,0,1,Math.cos(q)*z,0,0,push,-1])}
- for(const [r,n,seg,s,v,tx,ty,sp] of [[1.3,330,3,.024,.8,.35,.42,.16],[1.335,330,3,.016,.5,.35,.42,.16],[1.5,300,5,.018,.5,-.5,-.3,-.1]])for(let i=0;i<n;i++){if((i/n*seg)%1>.8)continue;const a=i/n*T;o.push([Math.cos(a)*r,0,s,v,undefined,0,3,Math.sin(a)*r,tx,ty,0,sp])}
- return o})();
-const body=(R,step=1,grow=1)=>{const o=[];for(let i=0;i<BODY.length;i+=step){const b=BODY[i],q=b.slice();q[0]*=R;q[1]*=R;q[2]*=R*grow;q[7]*=R;o.push(q)}return o};
+// kinds: 0 flat on the page, 1 a dot of the agent, 2 a small symbol that turns
+// the agent: a slow ball of dots with bands of light on it, and a smaller ball inside
+const body=(R,n=3400)=>Array.from({length:n},(_,i)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*2.39996,k=i%6?1:.42,q=[r*Math.cos(a)*k,y*k,r*Math.sin(a)*k];return[q[0]*R,q[1]*R,Math.max(1.5,R/92),1,undefined,0,1,q[2]*R,...q,i]});
 // the council: six seats around a table, half argue for, half against
 const COUNCIL=(()=>{const o=[];for(const [q,n] of [[.2,50],[.27,64],[.34,80],[.41,96],[.48,112]])for(let i=0;i<n;i++)o.push([q*Math.cos(i/n*T),.16,q*Math.sin(i/n*T),.3]);for(let i=0;i<60;i++)o.push([0,.16+i%12*.03,0,.5]);
  for(let k=0;k<6;k++){const a=(k+.5)/6*T,x=.84*Math.cos(a),z=.84*Math.sin(a),v=x<0?1:.42;for(const q of fib(260))o.push([x+q[0]*.17,q[1]*.17-.04,z+q[2]*.17,v]);for(let i=0;i<70;i++)o.push([x+.25*Math.cos(i/70*T),-.04+.05*Math.sin(i/70*T),z+.25*Math.sin(i/70*T),v])}return o})();
 const PL={home:{name:'Home',i:'M4 11.2 12 4.5l8 6.7M6 9.8V19h12V9.8'},today:{name:'Today',pts:shapes.dial(),i:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M8.4 12.3l2.5 2.5 4.8-5.2'},ahead:{name:'Scout',pts:shapes.radar(),i:'M12 3.5a8.5 8.5 0 1 0 8.5 8.5M12 8a4 4 0 1 0 4 4M12 12l7-7'},progress:{name:'Progress',pts:shapes.steps(),i:'M5 19.5v-5M12 19.5v-9.5M19 19.5V4.5'},ask:{name:'Memory',pts:shapes.pages(),i:'M12 6.6C10 5 7 4.7 4 5v13c3-.3 6 0 8 1.600 2-1.600 5-1.900 8-1.600V5c-3-.3-6 0-8 1.600zM12 6.600v13'}},PK=Object.keys(PL);
 const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 $('#nav').innerHTML='<i class="blob"></i>'+PK.map(k=>`<button data-go="${k}">${icon(PL[k].i)}<span>${PL[k].name}</span><small></small></button>`).join('');$('#find').innerHTML=icon('M10.800 4.500a6.300 6.300 0 1 0 0 12.600 6.300 6.300 0 0 0 0-12.600M15.500 15.500 20 20');
-let W=0,H=0,narrow=false,place='home',agent=false,F=null,t=0,last=0,raf=0,busy=false,reading='',hov=null,mx=-999,my=-999,marks=[],mk=null,active=Date.now(),lvl=0,talk='idle',burst=null,cnt={},COL={},A={x:0,y:0,R:1},yaw=0,pitch=0,near_=0;
+let W=0,H=0,narrow=false,place='home',agent=false,F=null,t=0,last=0,raf=0,busy=false,reading='',hov=null,mx=-999,my=-999,marks=[],mk=null,active=Date.now(),lvl=0,talk='idle',burst=null,cnt={},COL={},A={x:0,y:0,R:1},yaw=0,pitch=.32,spin=0,near_=0;
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 function colours(){const c=getComputedStyle(document.documentElement),v=n=>c.getPropertyValue('--'+n).trim();COL={bg:v('bg'),low:hex(v('surface')),acc:hex(v('acc')),acct:hex(v('acct')),hot:hex(v('hot'))};mac?.postMessage({bg:COL.bg});
  $('#theme').innerHTML=icon(document.documentElement.dataset.theme==='dark'?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400':'M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z')}
@@ -218,22 +212,19 @@ const cv=$('#c'),gl=cv.getContext('webgl2',{alpha:true,antialias:true,powerPrefe
 const VS=`#version 300 es
 precision highp float;
 in vec3 c;in vec3 n;in vec4 s;in vec4 b;in vec4 p;in vec4 m;in vec4 r;
-uniform vec2 res;uniform float t,at,d,sw,open,lvl,R,busy;uniform vec3 C;uniform vec2 rot,ptr;uniform vec3 low,acc,acct,hot;out vec3 col;
+uniform vec2 res;uniform float t,at,d,sw,open,lvl,busy;uniform vec3 C;uniform vec2 rot,ptr;uniform vec3 low,acc,acct,hot;out vec3 col;
 vec3 turn(vec3 q,vec2 a){float k=cos(a.x),e=sin(a.x);q=vec3(q.x*k+q.z*e,q.y,q.z*k-q.x*e);k=cos(a.y);e=sin(a.y);return vec3(q.x,q.y*k-q.z*e,q.z*k+q.y*e);}
 vec3 ramp(float v){return v<.6?mix(low,acc,.22+v/.6*.78):mix(acc,acct,(v-.6)/.4);}
 void main(){float kind=m.y,k=clamp((t-at-r.x*d)/(.95*d),0.,1.),e=k*k*k*(k*(k*6.-15.)+10.),h=sin(3.14159*k);
  vec3 q=b.xyz,cb=c,nn=n;float v=m.x,sz=b.w;
  if(kind<.5){if(busy>.5&&m.z>-8.){float a=mod(t*.55-m.z,6.28318);v=.15+.85*max(0.,1.-a/1.9);}}
- else{vec3 o;if(kind<1.5){vec3 w=normalize(q+vec3(1e-4)),x=normalize(cross(vec3(.03,1.,.02),w)),y=cross(w,x);mat3 M=mat3(x,y,w);cb=M*(c*vec3(1.,1.,.7));nn=M*n;
-   float br=p.w<0.?open*.12+lvl*.1:.012*sin(t*1.2+p.w)+open*(.07+.09*(.5+.5*sin(p.w*3.1)))+lvl*.22*(.5+.5*sin(p.w*5.+t*9.));q+=p.xyz*R*br;
-   q=turn(q,rot);cb=turn(cb,rot);nn=turn(nn,rot);v*=.42+.58*clamp(q.z/R*.7+.55,0.,1.);o=C;}
-  else if(kind<2.5){vec2 a=vec2(sin(t*.7+p.z)*.65,.36);q=turn(q,a);cb=turn(c,a);nn=turn(n,a);v*=.6+.4*clamp(q.z/30.+.5,0.,1.);o=vec3(p.xy,0.);}
-  else{vec2 a=vec2(t*p.w*(1.+open*3.),0.),z=p.xy+rot*.35;q=turn(turn(q,a),z);cb=turn(turn(c,a),z);nn=turn(turn(n,a),z);o=C;}
-  float f=1100./(1100.-q.z);q=vec3(o.xy+q.xy*f,q.z);sz*=f;}
+ else{vec3 o;if(kind<1.5){q=turn(q*(1.+.07*open)*(1.+lvl*.3*max(0.,sin(p.w*.7+t*9.))),rot);float D=clamp((q.z/length(b.xyz)*length(p.xyz)+1.1)/2.2,0.,1.),band=sin(p.y*5.+sin(p.x*3.)*1.6+p.z*2.);v=min(1.,D*.62+max(0.,band)*.42*(.35+D)+.22*open);sz*=.75+v*1.15;o=C;}
+  else{vec2 a=vec2(sin(t*.7+p.z)*.65,.36);q=turn(q,a);cb=turn(c,a);nn=turn(n,a);v*=.6+.4*clamp(q.z/30.+.5,0.,1.);o=vec3(p.xy,0.);}
+  float f=kind<1.5?1.:1100./(1100.-q.z);q=vec3(o.xy+q.xy*f,q.z);sz*=f;}
  vec3 pos=mix(s.xyz,q,e);float g=r.y+k*3.;pos+=h*sw*r.z*vec3(cos(g),sin(g),.8*sin(r.y*2.));
  vec2 away=pos.xy-ptr;float l=length(away);if(kind<.5&&l<64.&&l>1.)pos.xy+=away/l*(1.-l/64.)*10.;
  vec2 z=vec2(h*sw*r.w,h*sw*r.w*.7);cb=turn(cb,z);nn=turn(nn,z);sz=mix(s.w,sz,e)*(1.+h*sw*.35);pos+=cb*sz;
- float shade=.42+.72*max(dot(normalize(nn),normalize(vec3(-.35,-.55,.95))),0.);col=v>1.5?hot:ramp(clamp(v,0.,1.));col*=kind<.5?mix(1.,shade,h*sw):shade;
+ float shade=.42+.72*max(dot(normalize(nn),normalize(vec3(-.35,-.55,.95))),0.);col=v>1.5?hot:ramp(clamp(v,0.,1.));col*=kind<1.5?mix(1.,shade,h*sw):shade;
  gl_Position=vec4(pos.x/res.x*2.-1.,1.-pos.y/res.y*2.,-pos.z/3000.,1.);}`,FS=`#version 300 es
 precision mediump float;in vec3 col;out vec4 o;void main(){o=vec4(col,1.);}`;
 let U={},buf={};const RND=new Float32Array(N*4),SS=new Float32Array(N*4),BB=new Float32Array(N*4),PP=new Float32Array(N*4),MM=new Float32Array(N*4);
@@ -248,8 +239,8 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 const turn3=(q,a,b)=>{let k=Math.cos(a),e=Math.sin(a);const x=q[0]*k+q[2]*e,z=q[2]*k-q[0]*e;k=Math.cos(b);e=Math.sin(b);return[x,q[1]*k-z*e,z*k+q[1]*e]};
 // where every cube is right now, so a change of mind mid flight carries on from there
 function freeze(){for(let i=0;i<N;i++){const j=i*4,kind=MM[j+1],k=still?1:Math.max(0,Math.min(1,(t-F.at-RND[j]*F.d)/(.95*F.d))),e=k*k*k*(k*(k*6-15)+10),h=Math.sin(Math.PI*k);let q=[BB[j],BB[j+1],BB[j+2]],z=BB[j+3],o=null;
-  if(kind===1){const w=PP[j+3],br=w<0?near_*.12:.012*Math.sin(t*1.2+w)+near_*(.07+.09*(.5+.5*Math.sin(w*3.1)));q=turn3(q.map((v,n)=>v+PP[j+n]*A.R*br),yaw,pitch);o=[F.c.x,F.c.y]}else if(kind===2){q=turn3(q,Math.sin(t*.7+PP[j+2])*.65,.36);o=[PP[j],PP[j+1]]}else if(kind===3){q=turn3(turn3(q,t*PP[j+3]*(1+near_*3),0),PP[j]+yaw*.35,PP[j+1]+pitch*.35);o=[F.c.x,F.c.y]}
-  if(o){const f=1100/(1100-q[2]);q=[o[0]+q[0]*f,o[1]+q[1]*f,q[2]];z*=f}const g=RND[j+1]+k*3,am=h*F.sw*RND[j+2];
+  if(kind===1){const l=Math.hypot(...q)||1,u=Math.hypot(PP[j],PP[j+1],PP[j+2]);q=turn3(q.map(v=>v*(1+.07*near_)),spin+yaw,pitch);const D=Math.max(0,Math.min(1,(q[2]/l*u+1.1)/2.2)),b=Math.sin(PP[j+1]*5+Math.sin(PP[j]*3)*1.6+PP[j+2]*2);z*=.75+1.15*Math.min(1,D*.62+Math.max(0,b)*.42*(.35+D)+.22*near_);o=[F.c.x,F.c.y]}else if(kind===2){q=turn3(q,Math.sin(t*.7+PP[j+2])*.65,.36);o=[PP[j],PP[j+1]]}
+  if(o){const f=kind===1?1:1100/(1100-q[2]);q=[o[0]+q[0]*f,o[1]+q[1]*f,q[2]];z*=f}const g=RND[j+1]+k*3,am=h*F.sw*RND[j+2];
   SS[j]+=(q[0]-SS[j])*e+am*Math.cos(g);SS[j+1]+=(q[1]-SS[j+1])*e+am*Math.sin(g);SS[j+2]+=(q[2]-SS[j+2])*e+am*.8*Math.sin(RND[j+1]*2);SS[j+3]=(SS[j+3]+(z-SS[j+3])*e)*(1+h*F.sw*.35)}}
 function send(to,sig,quick){if(F&&F.sig===sig)return;const M=to.length;if(!M){F=null;wake();return}
  if(F)freeze();else for(let i=0;i<N;i++)SS.set([rnd()*W,rnd()*H,rnd()*500-250,1.5],i*4);
@@ -262,11 +253,11 @@ let done_=0;
 let after=null;
 function frame(){after?.();const tip=$('#tip');if(mk){if(tip.textContent!==mk.t)tip.textContent=mk.t;const w=tip.offsetWidth;tip.style.transform=`translate(${Math.max(8,Math.min(W-w-8,mk.x-w/2))}px,${mk.ty??mk.y-38}px)`}tip.style.visibility=mk?'visible':'hidden';
  if(!gl||gl.isContextLost())return;gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!F)return;
- gl.uniform2f(U.res,W,H);for(const [k,v] of Object.entries({t,at:still?-99:F.at,d:F.d,sw:still?0:F.sw,open:near_,lvl,R:A.R,busy:busy?1:0}))gl.uniform1f(U[k],v);gl.uniform3f(U.C,F.c.x,F.c.y,0);gl.uniform2f(U.rot,yaw,pitch);gl.uniform2f(U.ptr,mx,my);for(const k of['low','acc','acct','hot'])gl.uniform3fv(U[k],COL[k]);
+ gl.uniform2f(U.res,W,H);for(const [k,v] of Object.entries({t,at:still?-99:F.at,d:F.d,sw:still?0:F.sw,open:near_,lvl,busy:busy?1:0}))gl.uniform1f(U[k],v);gl.uniform3f(U.C,F.c.x,F.c.y,0);gl.uniform2f(U.rot,spin+yaw,pitch);gl.uniform2f(U.ptr,mx,my);for(const k of['low','acc','acct','hot'])gl.uniform3fv(U[k],COL[k]);
  gl.drawArraysInstanced(gl.TRIANGLES,0,36,Math.min(N,Math.max(F.n,t<F.at+1.5*F.d?N:0)))}
 // it runs while something moves and for a short while after you stop, then rests so the laptop stays cool
 function loop(m){raf=0;const fly=F&&t<F.at+1.5*F.d;if(m-last>(fly?12:30)){const dt=Math.min(.05,(m-last)/1000);last=m;t+=dt;lvl*=.86;const s=1-Math.exp(-dt*6),on=mx>-900&&!still;
-  yaw+=((on?Math.max(-1,Math.min(1,(mx-A.x)/(W*.5)))*.95:-.35)-yaw)*s;pitch+=((on?-Math.max(-1,Math.min(1,(my-A.y)/(H*.55)))*.7:.12)-pitch)*s;near_+=((hov==='agent'||talk!=='idle'?1:0)-near_)*s;frame()}
+  yaw+=((on?(mx/W-.5)*1.1:0)-yaw)*s;pitch+=(.32+(on?(my/H-.5)*.7:0)-pitch)*s;spin+=still?0:dt*(.22+near_*.9);near_+=((hov==='agent'||talk!=='idle'?1:0)-near_)*s;frame()}
  if(fly||busy||talk!=='idle'||(!still&&document.hasFocus()&&Date.now()-active<(place==='home'?40000:4000)))wake()}
 function wake(){if(!raf&&!document.hidden)raf=requestAnimationFrame(loop)}
 /* shapes written in lights */
@@ -290,7 +281,7 @@ let probe=null;
 const views={
  home(){const n=open_().length,c=data.countdowns.filter(c=>c.date>=today())[0],T_=today(),wk=monday(T_),D=perDay(),wkDone=[...Array(7)].reduce((a,_,i)=>a+(D[plus(wk,i)]||0),0);A=narrow?{x:W/2,y:H*(agent?.56:.58),R:Math.min(H*.17,W*.17)}:{x:W*.69,y:H*.46,R:Math.min(H*.25,W*.155)};const {x,y,R}=A;after=()=>{marks=[]};
   const spots=[['today',-1,-1,n?`${n} left`:'Your list'],['ahead',1,-1,c?`${c.title} in ${diff(T_,c.date)} days`:'Your dates'],['progress',-1,1,`${wkDone} done this week`],['ask',1,1,units.length?`${units.length.toLocaleString()} lines of notes`:'Your notes']].map(([k,a,b,z])=>({k,z,x:x+a*R*1.2,y:y+b*R*.86-R*.16}));
-  let o;if(agent){o=body(R*.42,2,1.35);for(const [i,q] of spots.entries())for(const p of PL[q.k].pts)o.push([p[0]*R*.33,p[1]*R*.33,R*.026,.55+(p[1]<0?.35:.15),undefined,0,2,p[2]*R*.33,q.x,q.y-R*.07,i*1.3,0])}else o=body(R);
+  let o;if(agent){o=body(R*.42,1500);for(const [i,q] of spots.entries())for(const p of PL[q.k].pts)o.push([p[0]*R*.33,p[1]*R*.33,Math.max(1.4,R*.0135),.55+(p[1]<0?.35:.15),undefined,0,2,p[2]*R*.33,q.x,q.y-R*.07,i*1.3,0])}else o=body(R);
   const say_=`${n?`${many(n,'thing')} on your list`:'Nothing on your list yet'}${c?`, and ${c.title} is ${away(diff(T_,c.date))}`:''}`;
   return{sig:['home',agent].join(),pts:o,all:true,html:`<div class="hello${agent?' open':''}"><h1>Welcome home${data.name?`,<br>${esc(data.name)}`:''}</h1><p>${fmt(T_,{weekday:'long',month:'long',day:'numeric'})}</p><p>${esc(say_)}</p></div>
    <button class="agent" data-a="agent" style="left:${x-(agent?R*.5:R)}px;top:${y-(agent?R*.5:R)}px;width:${agent?R:R*2}px;height:${agent?R:R*2}px" aria-expanded="${agent}" aria-label="${agent?'Close':'Open the agent. Hold to talk'}"></button>
@@ -376,7 +367,7 @@ const views={
   do{d-=.25;far=0;plan=files.map(f=>{const n=Math.ceil(f.n/step),o=[];let z=R*.32;while(o.length<n){const m=Math.max(1,Math.floor(z*A_*.74/d));for(let c=0;c<m&&o.length<n;c++)o.push([z,(c-(m-1)/2)*d/z]);z+=d}far=Math.max(far,z);return{o,q:z}})}while(d>1.75&&far>R*1.12);
   const pts=[],bright=new Set(hit);let f0=0,fk=0;units.forEach((u,i)=>{if(u.f!==fk){fk=u.f;f0=i}const h=bright.has(i);if((i-f0)%step&&!h)return;const p=plan[u.f].o[Math.min(plan[u.f].o.length-1,(i-f0)/step|0)],b=(u.f+.5)*A_-T/4+p[1],x=cx+Math.cos(b)*p[0],y=cy+Math.sin(b)*p[0];if(h)blob(pts,x,y,5.5,2,36);else pts.push([x,y,Math.min(3,d*.62),q?(on.has(u.f)?.66:.16):.62])});
   if(!pts.length)blob(pts,cx,cy,R*.5,.2,500);
-  const sit=table||isQ(q),K=Math.min(S.w*.36,(S.h-120)*.6);if(sit){pts.length=0;for(const c of COUNCIL)pts.push([c[0]*K,c[1]*K,K*.027,c[3],undefined,0,2,c[2]*K,cx,cy-10,0,.3])}
+  const sit=table||isQ(q),K=Math.min(S.w*.36,(S.h-120)*.6);if(sit){pts.length=0;for(const c of COUNCIL)pts.push([c[0]*K,c[1]*K,K*.0145,c[3],undefined,0,2,c[2]*K,cx,cy-10,0,.3])}
   const tags=sit?`<span class="seat" style="left:${cx-K*.62}px;top:${cy+K*.66}px">For</span><span class="seat" style="left:${cx+K*.62}px;top:${cy+K*.66}px">Against</span>`:files.map((f,i)=>{const b=(i+.5)*A_-T/4,lf=Math.cos(b)<-.01,r=plan[i].q+7;return on.has(i)?`<span class="file" style="left:${cx+Math.cos(b)*r}px;top:${cy+Math.sin(b)*r-8}px;transform:rotate(${b+(lf?T/2:0)}rad)${lf?' translateX(-100%)':''}">${esc(f.name.length>13?f.name.slice(0,12)+'…':f.name)}</span>`:''}).join('');
   const found=q?`${acts(btn('council','','Get both sides'),btn('asktask','','Make it a task'))}<div style="height:4px"></div>${hit.map(i=>{const u=units[i];return`<button class="hit" data-a="note" data-id="${esc(files[u.f].f)}"><p>${strong(u.x,q)}</p><small>${esc(files[u.f].name)}</small></button>`}).join('')||'<p>Nothing in your notes about that</p>'}`
    :`${wait.length||A.length?`<h2>Decisions</h2>${wait.map(a=>`<div class="row quiet"><span class="t">${esc(a.q)}</span><span class="n">Waiting</span></div>`).join('')}${wait.length?'<p style="padding:4px 0 8px;color:var(--ink3);font-size:13px">Paste “Run Council” to Claude to get the verdict</p>':''}${[...A].reverse().map(a=>`<div class="row"><button class="t" data-a="verdict" data-id="${esc(a.id)}">${esc(a.q)}</button><span class="n">${st.gone['v-'+a.id]?'Read':'New'}</span></div>`).join('')}`:''}${files.length?`<h2>Notes</h2>${files.map(f=>`<div class="row quiet"><button class="t" data-a="note" data-id="${esc(f.f)}">${esc(f.name)}</button><span class="n">${f.n}</span></div>`).join('')}`:''}`;

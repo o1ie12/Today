@@ -75,7 +75,7 @@ MIT: free to use, change and share.
 
 The app window is made of macOS glass and opens on a welcome screen. The menu bar panel stays the quick task list, and both share the same tasks.
 
-- **Home:** a greeting and the agent, a machine made of small cubes that follows your pointer. Click it to unfold it into your places, or hold it to talk.
+- **Home:** a greeting and the agent, a slowly turning ball of dots. Click it to unfold it into your places, or hold it to talk.
 - **Today:** the clock, what is next, the day ring, your countdowns and your tasks. Click a task to move it to tomorrow, rename it or delete it.
 - **Scout:** the week, every deadline, and how far away each one is. It can read official pages once a day and flag a date that changed.
 - **Progress:** tasks done, goals, monthly numbers, areas and the Sunday review.
