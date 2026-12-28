@@ -1,5 +1,5 @@
 // Says answers out loud with an open source voice (Kokoro, Apache 2.0) that runs on this Mac. Nothing is sent anywhere.
-// The voice is its own small program (speak.c), started when you talk and closed a few minutes after the last answer.
+// The voice is its own small program (speak.c), started when you talk and closed a minute after the last answer.
 // Without its files (./mac/voice.sh gets them) answers are only written on screen.
 import AVFoundation
 
@@ -19,7 +19,7 @@ final class Mouth: NSObject, AVAudioPlayerDelegate {
         let exe = Mouth.dir.appendingPathComponent("speak")
         guard FileManager.default.isExecutableFile(atPath: exe.path) else { return }
         let p = Process(), i = Pipe(), o = Pipe()
-        p.executableURL = exe; p.arguments = [Mouth.dir.path, "26", "1.0"]; p.standardInput = i; p.standardOutput = o; p.standardError = FileHandle.nullDevice
+        p.executableURL = exe; p.arguments = [Mouth.dir.path, "0", "1.0"]; p.standardInput = i; p.standardOutput = o; p.standardError = FileHandle.nullDevice
         guard (try? p.run()) != nil else { return }
         run = p; feed = i.fileHandleForWriting; waiting = 0; skip = 0
         _ = fcntl(i.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
@@ -36,10 +36,11 @@ final class Mouth: NSObject, AVAudioPlayerDelegate {
     func say(_ text: String) {
         hush(); warm()
         guard let feed, run?.isRunning == true else { return }
-        // one sentence at a time, so the first is heard while the next is still being made
+        // a short answer is made in one go, so it flows. a long one is cut after the first sentences, and the rest is made while they are heard
         var parts: [String] = []
         text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { s, _, _, _ in
-            let t = (s ?? "").replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces); if !t.isEmpty { parts.append(t) }
+            let t = (s ?? "").replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces); if t.isEmpty { return }
+            if let l = parts.last, l.count + t.count < (parts.count == 1 ? 140 : 300) { parts[parts.count - 1] = l + " " + t } else { parts.append(t) }
         }
         waiting = parts.count
         guard waiting > 0 else { return }
@@ -53,7 +54,7 @@ final class Mouth: NSObject, AVAudioPlayerDelegate {
         timer?.invalidate(); timer = nil; busy(false)
     }
     func close() { hush(); try? feed?.close(); feed = nil; run?.terminate(); run = nil; rest?.invalidate() }
-    private func keep() { rest?.invalidate(); rest = Timer.scheduledTimer(withTimeInterval: 240, repeats: false) { [weak self] _ in self?.close() } }
+    private func keep() { rest?.invalidate(); rest = Timer.scheduledTimer(withTimeInterval: 60, repeats: false) { [weak self] _ in self?.close() } }
 
     private func got(_ d: Data) {
         if skip > 0 { skip -= 1; return }

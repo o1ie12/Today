@@ -93,7 +93,7 @@ Press **⌘K** to find or do anything and **⌘Z** to undo.
 
 Press **⌥J** in any app and it keeps listening until you press it again, or hold it for one sentence. It always uses the Mac's own microphone, because opening the one on Bluetooth earbuds drops them to phone call quality. It stops by itself after 3 quiet minutes. Say it your own way: common orders run at once, and anything else goes to Apple's own model on your Mac, which picks one action from a fixed list in about 2 seconds (`mac/brain.swift`). Talk that is not meant for the app should do nothing. The agent shakes with your voice: low sounds swell it, high ones make it fizz. When it answers, the same dots come apart, spell the answer, and turn back into the ball. Plain questions work too, like "what time is it" or "when is the essay due". Speech is recognised on your Mac. The model runs on your Mac too, with no account and nothing sent. It needs macOS 26 and Apple Intelligence on; without them the fixed orders still work.
 
-It can answer out loud too: run `./mac/voice.sh` once to get the open source Kokoro voice (about 400 MB, runs on your Mac). Say "stop talking" or "talk to me", or choose in settings. Small confirmations stay on screen.
+It can answer out loud too: run `./mac/voice.sh` once to get the open source Kokoro voice (about 200 MB, runs on your Mac). Say "stop talking" or "talk to me", or choose in settings. Small confirmations stay on screen.
 
 ### Your hands
 
