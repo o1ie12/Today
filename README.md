@@ -83,7 +83,7 @@ There are no tabs. Click what you need, and the page breaks into dots that becom
 - **Scout:** the week, every deadline, and how far away each one is. It can read official pages once a day and flag a date that changed.
 - **Progress:** tasks done, goals, monthly numbers, areas and the Sunday review.
 - **Memory:** search the notes in your folder, and bring a "should I" question to the Council, which argues both sides.
-- **Build:** a whiteboard made of dots. Draw something, and rough shapes are cleaned up. Lift it into 3D or make it round, take it apart, scan it for its size and weight, launch it, move parts, or throw one off the screen. Scroll to turn it, pinch to zoom. Mirror draws the other half for you. It saves an STL file for a 3D printer, where one unit is one millimetre. Every build is kept.
+- **Build:** a whiteboard made of dots. Draw something, and rough shapes are cleaned up. Lift it into 3D or make it round, take it apart, scan it for its size and weight, launch it, move parts, or throw one off the screen. Right drag turns the view, shift and right drag (or pressing the wheel) slides it, and the wheel zooms where you point. On a trackpad, two fingers turn it, with shift they slide it, and a pinch zooms. 0 goes back to the front. Mirror draws the other half for you. It saves an STL file for a 3D printer, where one unit is one millimetre. Every build is kept.
 
 On every page the small agent at the bottom takes you back. The button at the bottom right (or **⌘,**) opens the settings.
 
@@ -97,7 +97,7 @@ It can answer out loud too: run `./mac/voice.sh` once to get the open source Kok
 
 ### Your hands
 
-Say "use my hands" and the camera follows them. Each one is drawn on the page in dots. Pinch to press or pick up a piece, pinch with both to turn and zoom, or open both hands and pull them apart to take the build to pieces. No picture is shown, kept or sent.
+Click "Use my hands" in Build, or say it, and the camera follows them. Each one is drawn on the page in dots. Pinch to press or pick up a piece, pinch with both to turn and zoom, or open both hands and pull them apart to take the build to pieces. No picture is shown, kept or sent.
 
 ### Designs from a file
 

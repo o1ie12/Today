@@ -435,6 +435,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             glass.addSubview(wv)
             window.makeFirstResponder(wv)
         }
+        // The page cannot tell a mouse wheel from a trackpad, and in Build one zooms while the other turns
+        if wheelWatch == nil {
+            wheelWatch = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
+                guard let self, let web = self.web, e.window === self.window, !e.hasPreciseScrollingDeltas else { return e }
+                if e.timestamp - self.wheelTold > 0.3 { self.wheelTold = e.timestamp; web.evaluateJavaScript("wheelMouse=Date.now();0") }
+                return e
+            }
+        }
     }
 
     // Closing the window drops its page. Everything is already saved, and it frees the memory.
@@ -446,6 +454,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         window.contentView = NSView()
     }
 
+    private var wheelWatch: Any?
+    private var wheelTold: TimeInterval = 0
     var panelWebView: WKWebView? { popover.contentView?.subviews.first as? WKWebView }
 
     @objc func clicked() {

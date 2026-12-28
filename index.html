@@ -226,6 +226,7 @@
 
     <h2>updates</h2>
     <ul class="changelog">
+      <li><b>8.1</b> · Dec 2026: Move around in Build like in a CAD program: right drag to turn, shift and right drag to slide, wheel to zoom where you point. Hand control has its own button.</li>
       <li><b>8.0</b> · Dec 2026: Build has real, solid pieces that stack, and your own hands appear on the board in dots to pick them up or pull a build apart. Talk with ⌥J only, no more space bar, and your earbuds keep their sound. Answers can be spoken.</li>
       <li><b>7.2</b> · Dec 2026: say orders your own way. Apple’s model on your Mac works out what you meant, with no account and nothing sent. If it cannot do something, it shows what it heard. Dates given as a weekday, like “dentist Friday”, work again. All shortcuts are on one card, from settings or ⌘/.</li>
       <li><b>7.1</b> · Dec 2026: the dots shake with your voice, and answers are spelled by the same dots before they turn back into the agent. Ask plain questions like “what time is it” without saying a name first.</li>
@@ -260,7 +261,7 @@
   let settings = { font:'m', menubar:'full', dock:'on', count:'on', accent:'blue', dayStart:'4' };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY))); } catch {}
   let sideOpen = false;
-  const PANEL_W = 340, SIDE_W = 300, VERSION = '8.0';
+  const PANEL_W = 340, SIDE_W = 300, VERSION = '8.1';
   // Task: { id, text, done, doneOn: 'YYYY-MM-DD' | null, addedOn: 'YYYY-MM-DD' }
   let todos = [], selected = null;
   try { todos = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}

@@ -3,12 +3,12 @@
    Lifted and round parts are solid: they fall, rest on each other, and slide off if their weight is not held up.
    One unit is one millimetre. x goes right, y goes down, z comes towards you. */
 const WS=(()=>{
-const S={sel:-1,tool:'draw',fall:true,mirror:false,auto:false,snap:true,v:0},cam={y:0,p:0,z:1,e:0},to={y:0,p:0,z:1,e:0},fx={at:0,kind:'',go:0,scan:-9999,top:0,low:0};
+const S={sel:-1,tool:'draw',fall:true,mirror:false,auto:false,snap:true,v:0},cam={y:0,p:0,z:1,e:0,px:0,py:0},to={y:0,p:0,z:1,e:0,px:0,py:0},fx={at:0,kind:'',go:0,scan:-9999,top:0,low:0};
 let pen=null,grab=null,bits=[],out=[],note='';
 const PI=Math.PI,TAU=PI*2,lim=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const un=(q,a,b)=>{let k=Math.cos(b),e=Math.sin(b);const y=q[1]*k+q[2]*e,z=q[2]*k-q[1]*e;k=Math.cos(a);e=Math.sin(a);return[q[0]*k-z*e,y,z*k+q[0]*e]};
 const book=()=>{st.builds??=[];if(!st.builds.length)st.builds.push({name:'First build',parts:[]});st.bi=lim(st.bi||0,0,st.builds.length-1);return st.builds[st.bi]},parts=()=>book().parts;
-const ctr=()=>({x:W/2,y:H*.46}),Z=()=>cam.z*lim(Math.min(W/1240,H/780),.45,1)*(1+cam.e*(pullback-1));let pullback=1;
+const ctr=()=>({x:W/2+cam.px,y:H*.46+cam.py}),Z=()=>cam.z*lim(Math.min(W/1240,H/780),.45,1)*(1+cam.e*(pullback-1));let pullback=1;
 const see=(w,ex=[0,0,0])=>{const q=turn3([w[0]+ex[0]*cam.e,w[1]+ex[1]*cam.e,w[2]+ex[2]*cam.e],cam.y,cam.p).map(v=>v*Z()),f=1100/(1100-Math.min(q[2],760)),c=ctr();return[c.x+q[0]*f,c.y+q[1]*f,q[2]]};
 const flatXY=(x,y)=>{const c=ctr();return[(x-c.x)/Z(),(y-c.y)/Z()]};
 
@@ -238,16 +238,22 @@ const drop=()=>{if(pen){F.n=pen.at;pen=null}grab=null};
 /* ---------- each frame ---------- */
 function tick_(dt){const s=1-Math.exp(-dt*7);if(S.auto)to.y+=dt*.45;for(const k in cam)cam[k]+=(to[k]-cam[k])*s;if(grab?.want){follow();grab.want=false}falling=flow(dt);
  if(fx.kind){const a=(t-fx.at);if(fx.kind==='scan'){const f=a/1.9;fx.scan=fx.top+(fx.low-fx.top)*f;if(f>1.05){fx.kind='';fx.scan=-9999;report()}}else{const h=H*1.35;fx.go=a<1.5?h*Math.pow(a/1.5,3)+Math.sin(a*60)*Math.max(0,1-a)*2:a<3.1?-h*Math.pow(1-(a-1.5)/1.6,3):0;if(a>3.1){fx.kind='';fx.go=0}}}}
-const moving=()=>!!(pen||fx.kind||falling||parts().some(p=>isSolid(p)&&t<seen(p).at+1.1)||Math.abs(to.y-cam.y)+Math.abs(to.p-cam.p)+Math.abs(to.z-cam.z)+Math.abs(to.e-cam.e)>.004);
+const moving=()=>!!(pen||fx.kind||falling||parts().some(p=>isSolid(p)&&t<seen(p).at+1.1)||Math.abs(to.y-cam.y)+Math.abs(to.p-cam.p)+Math.abs(to.z-cam.z)+Math.abs(to.e-cam.e)+(Math.abs(to.px-cam.px)+Math.abs(to.py-cam.py))*.01>.004);
+// looking around: turn, slide, and zoom towards the pointer. a drag follows the mouse exactly, everything else glides
+const aim=(k,v,now)=>{to[k]=v;if(now)cam[k]=v},centre=()=>{to.px=to.py=0};
+const orbit=(dx,dy,now)=>{S.auto=false;aim('y',to.y+dx*.007,now);aim('p',lim(to.p-dy*.007,-1.5,1.5),now);wake()};
+const slide=(dx,dy,now)=>{aim('px',lim(to.px+dx,-W,W),now);aim('py',lim(to.py+dy,-H,H),now);wake()};
+const zoomAt=(f,x=W/2+to.px,y=H*.46+to.py)=>{const z=lim(to.z*f,.3,4),r=z/to.z,a=x-W/2,b=y-H*.46;to.z=z;to.px=lim(a-(a-to.px)*r,-W,W);to.py=lim(b-(b-to.py)*r,-H,H);wake()};
+const reset=()=>{turnTo(0,0,1);to.e=0;centre();panel(true);return'Front view'};
 const start=k=>{fx.kind=k;fx.at=t;if(k==='scan'){const y=bits.flat().map(b=>b[0][1]);fx.top=Math.min(0,...y)-20;fx.low=Math.max(0,...y)+20}active=Date.now();wake()};
 function report(){const L=parts();if(!L.length)return;const m=L.map(mesh),v=m.reduce((a,t)=>a+Math.abs(volume(t)),0)/1000,Q=m.flat(2),w=Q.length?[0,1,2].map(k=>Math.round(Math.max(...Q.map(q=>q[k]))-Math.min(...Q.map(q=>q[k])))):null;note=`${many(L.length,'part')}${w?`, ${w[0]} mm wide, ${w[1]} deep, ${w[2]} tall. About ${v*1.24<10?(v*1.24).toFixed(1)+' g':v*1.24<1000?Math.round(v*1.24)+' g':(v*1.24/1000).toFixed(1)+' kg'} if printed solid in PLA`:''}`;panel(true);say(note,false)}
 
 /* ---------- the page ---------- */
 const lines=[['Draw','Grab'],['Lift it','Make it round','Flatten it'],['Stack them','Take it apart','Scan it','Launch it','Turntable','Front view'],['Box','Ball','Tube','Cone','Ring','Pyramid','Wheel']];
 function view(){const L=parts(),p=L[S.sel],on=x=>x==='Draw'?S.tool==='draw':x==='Grab'?S.tool==='grab':x==='Turntable'?S.auto:x==='Take it apart'?to.e>.5:false,b=(x,say=x)=>`<button data-a="do" data-id="${esc(say)}"${on(x)?' class="on"':''}>${esc(x==='Take it apart'&&to.e>.5?'Put it back':x)}</button>`;after=()=>{marks=[]};
- return{sig:['b',S.v,st.bi].join(),pts:model(),all:true,html:`<div class="board${S.tool==='grab'?' grab':''}"></div><header class="top"><div><input id="bname" class="bname" value="${esc(book().name)}" aria-label="Name of this build" autocomplete="off"></div></header>
+ return{sig:['b',S.v,st.bi,hOn].join(),pts:model(),all:true,html:`<div class="board${S.tool==='grab'?' grab':''}"></div><header class="top"><div><input id="bname" class="bname" value="${esc(book().name)}" aria-label="Name of this build" autocomplete="off"></div></header>
   <div class="tools">${lines.map((g,i)=>`<div>${g.map(x=>b(x,i===3?'add a '+x:x)).join('')}</div>`).join('')}<div>${`<button data-a="do" data-id="Mirror"${S.mirror?' class="on"':''}>Mirror</button><button data-a="do" data-id="Clean shapes"${S.snap?' class="on"':''}>Clean up shapes</button>`}</div></div>
-  <div class="tools far">${st.builds.map((q,i)=>`<button data-a="build" data-id="${i}"${i===st.bi?' class="on"':''}>${esc(q.name)}</button>`).join('')}<div>${b('New build')}${L.length?b('Save for 3D printing'):''}</div></div>
+  <div class="tools far">${st.builds.map((q,i)=>`<button data-a="build" data-id="${i}"${i===st.bi?' class="on"':''}>${esc(q.name)}</button>`).join('')}<div>${b(hOn?'Hands off':'Use my hands')}${b('New build')}${L.length?b('Save for 3D printing'):''}</div></div>
   ${p?`<div class="picked"><p>${p.g?`${esc(called(p))}: `:''}${esc(p.g?nameOf(p).toLowerCase():nameOf(p))}, ${mm(p)}</p><div class="acts">${['Bigger','Smaller',p.g?'Ungroup':'Taller',...(isSolid(p)&&p.c&&!p.g?['Drill it']:[]),'Red','Copy it','Throw it away'].map(x=>b(x)).join('')}</div></div>`:L.length?'':`<p class="picked">Add a box and drag it, draw anything, or say “make a table”</p>`}`}}
 
 /* ---------- the words it knows. every button above says one of these ---------- */
@@ -279,8 +285,8 @@ const RULES=[
  [/^(?:turntable|spin|rotate|keep (?:turning|spinning))(?: (?:it|that|this|around))*$/,()=>{S.auto=!S.auto;if(S.auto)solid();panel(true);return S.auto?'Turning':'Stopped'}],
  [/^(?:stop|freeze|hold still)(?: (?:it|turning|spinning))?$/,()=>{S.auto=false;to.y=cam.y;panel(true);return'Stopped'}],
  [/^(?:turn|rotate|spin|look)(?: (?:it|that))? (?:to the )?(left|right|up|down)/,m=>{const d=m[1];if(d==='left')to.y-=.7;if(d==='right')to.y+=.7;if(d==='up')to.p=lim(to.p+.5,-1.5,1.5);if(d==='down')to.p=lim(to.p-.5,-1.5,1.5);wake();return`Turned ${d}`}],
- [/^(?:show (?:me )?)?(?:the |from the )?(front|side|top|back|corner)(?: view)?$/,m=>{turnTo(...{front:[0,0],side:[PI/2,0],top:[0,-1.5],back:[PI,0],corner:[-.62,-.42]}[m[1]]);S.auto=false;panel(true);return`${m[1][0].toUpperCase()+m[1].slice(1)} view`}],
- [/zoom in|^closer|come closer/,()=>{to.z=lim(to.z*1.35,.3,4);wake();return'Closer'}],[/zoom out|further|farther|^back up/,()=>{to.z=lim(to.z/1.35,.3,4);wake();return'Further away'}],[/^(?:reset|recenter|fit)(?: (?:the )?view)?$/,()=>{turnTo(0,0,1);to.e=0;panel(true);return'Front view'}],
+ [/^(?:show (?:me )?)?(?:the |from the )?(front|side|top|back|corner)(?: view)?$/,m=>{turnTo(...{front:[0,0],side:[PI/2,0],top:[0,-1.5],back:[PI,0],corner:[-.62,-.42]}[m[1]]);S.auto=false;centre();panel(true);return`${m[1][0].toUpperCase()+m[1].slice(1)} view`}],
+ [/zoom in|^closer|come closer/,()=>{to.z=lim(to.z*1.35,.3,4);wake();return'Closer'}],[/zoom out|further|farther|^back up/,()=>{to.z=lim(to.z/1.35,.3,4);wake();return'Further away'}],[/^(?:reset|recenter|fit)(?: (?:the )?view)?$/,reset],
  [/(?:make|set) (?:it|that|this) (\d+(?:\.\d+)?) ?(mm|millimet\w+|cm|centimet\w+)?(?: (wide|across|tall|high|long|deep|thick))?/,m=>{const v=+m[1]*(/^c/.test(m[2]||'')?10:1),k=/tall|high|long/.test(m[3]||'')?1:/deep|thick/.test(m[3]||'')?2:0;return one(p=>{const d=dims(p)[k];if(!d||d<.5)return;if(m[3]&&isSolid(p))stretch(p,k,v/d);else p.s=lim(p.s*v/d,.02,20)},p=>`${nameOf(p)}, ${mm(p)}`)}],
  [/bigger|larger|^double|scale up|grow/,m=>size(/double/.test(m.input)?2:1.25,'Bigger')],[/smaller|^half|scale down|shrink/,m=>size(/half/.test(m.input)?.5:.8,'Smaller')],
  [/thicker|deeper|taller|longer/,()=>{solid();return one(p=>{if(p.m==='lift')p.h*=1.35;else if(p.m==='round')p.P=p.P.map(q=>[q[0],q[1]*1.25]);else{p.m='lift';p.h=40}},'Thicker')}],[/thinner|shallower|shorter/,()=>one(p=>{if(p.m==='lift')p.h/=1.35;else p.P=p.P.map(q=>[q[0],q[1]/1.25])},'Thinner')],
@@ -296,13 +302,13 @@ const RULES=[
  [/^(?:write|type|spell)(?: out)? (.+)/,m=>{const x=m[1].slice(0,40).replace(/^./,c=>c.toUpperCase()),w=words(x,0,0,820,240,120,1500,true).pts,[a,b,c,d]=box(w);return edit(()=>put({k:'Text',t:x,c:0,P:w.map(q=>[+(q[0]-(a+c)/2).toFixed(1),+(q[1]-(b+d)/2).toFixed(1)])}),`Wrote ${x}`)}],
  [/^(?:save (?:it |this )?as|call (?:it|this)|name (?:it|this)|rename (?:it|this)(?: to)?) (.+)/,m=>{const x=m[1].replace(/^./,c=>c.toUpperCase()).slice(0,40);keep();book().name=x;saveState();panel(true);return`Saved as ${x}`}],
  [/(?:3 ?d|three ?d)[ -]?print|^print|\bexport\b|\bstl\b/,()=>{if(!parts().some(p=>mesh(p).length))return'Draw a shape first';const x=stl(),f=book().name.replace(/[^\w\u4e00-\u9fff -]/g,'').trim()||'build';if(mac)mac.postMessage({export:x,filename:f+'.stl'});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x]));a.download=f+'.stl';a.click()}return parts().some(p=>p.k==='Text')?'Words are left out of the file. Choose where to save it':'Choose where to save the file'}],
- [/^(?:new|start a new|blank)(?: build| one| board| page)?$/,()=>{keep();st.builds.push({name:`Build ${st.builds.length+1}`,parts:[]});st.bi=st.builds.length-1;S.sel=-1;S.v++;to.e=0;turnTo(0,0,1);saveState();panel();return'A clean board'}],
+ [/^(?:new|start a new|blank)(?: build| one| board| page)?$/,()=>{keep();st.builds.push({name:`Build ${st.builds.length+1}`,parts:[]});st.bi=st.builds.length-1;S.sel=-1;S.v++;to.e=0;turnTo(0,0,1);centre();saveState();panel();return'A clean board'}],
  [/^(?:delete|remove) (?:this|the) build$/,()=>{keep();st.builds.splice(st.bi,1);st.bi=0;S.sel=-1;S.v++;book();saveState();panel();return'Build removed'}],
  [/^(?:open|load|bring back|show me) (?:the |my )?(.+)$/,m=>{const i=st.builds.findIndex(b=>b.name.toLowerCase()===m[1].trim());return i<0?null:open(i)}],
  [new RegExp(`^(?:add |make |draw |give me |create |build |drop |place )?(?:me )?(?:a |an |another |one more )?(?:(big|small|tiny|huge) )?(${ANY})(?: please)?$`),m=>add(shape(m[2]),1,{big:1.6,small:.6,tiny:.35,huge:2.4}[m[1]]||1)]];
 RULES.push([/^(?:add |make |draw |give me )?(?:me )?(?:a |an |another )?(circle|square|rectangle|triangle|line)$/,m=>{const k={circle:['Circle',oval(80,80)],square:['Square',rect(75,75)],rectangle:['Square',rect(110,65)],triangle:['Triangle',[[0,-85],[90,70],[-90,70]]],line:['Line',[[-110,0],[110,0]]]}[m[1]],n=parts().length;return edit(()=>put({k:k[0],P:k[1],c:m[1]==='line'?0:1,o:[lim(n?Math.ceil(n/2)*190*(n%2?1:-1):0,-420,420),0,0]}),`Drew a ${m[1]}`)}]);
-const open=i=>{st.bi=i;S.sel=-1;S.v++;to.e=0;saveState();panel();return book().name};
+const open=i=>{centre();st.bi=i;S.sel=-1;S.v++;to.e=0;saveState();panel();return book().name};
 const order=q=>{for(const [r,f] of RULES){const m=r.exec(q);if(m){if(/^\^\(\?:open/.test(r.source)&&!st.builds?.some(b=>b.name.toLowerCase()===m[1].trim()))continue;return()=>f(m)}}return null};
 const gone=()=>{drop();for(const p of parts())where.delete(p);S.auto=false;fx.kind='';fx.go=0;fx.scan=-9999};
-return{S,cam,to,fx,un,see,view,down,move,up,drop,hit,order,open,tick:tick_,moving,gone,ctr,Z,parts,book,mesh,volume,stl,clean,dims,nameOf,bump:()=>{S.v++;S.sel=-1},ANY,THING,design,spread,paint:paint3,unload,land,stands,drawing:()=>!!pen,holding:()=>!!grab,body(){const L=parts();if(!L.length)return null;const G=L.map(dots),n=G.reduce((a,g)=>a+g.length,0),o=[];let m=1;L.forEach((p,i)=>G[i].forEach((q,j)=>{if((j*.618034)%1>820/n)return;const w=place3(p,q);m=Math.max(m,Math.hypot(...w));o.push([...w,p.v===2?2:.45+q[3]*.5,1])}));return o.map(q=>[q[0]/m*1.05,q[1]/m*1.05,q[2]/m*1.05,q[3],q[4]])}}
+return{orbit,slide,zoomAt,reset,S,cam,to,fx,un,see,view,down,move,up,drop,hit,order,open,tick:tick_,moving,gone,ctr,Z,parts,book,mesh,volume,stl,clean,dims,nameOf,bump:()=>{S.v++;S.sel=-1},ANY,THING,design,spread,paint:paint3,unload,land,stands,drawing:()=>!!pen,holding:()=>!!grab,body(){const L=parts();if(!L.length)return null;const G=L.map(dots),n=G.reduce((a,g)=>a+g.length,0),o=[];let m=1;L.forEach((p,i)=>G[i].forEach((q,j)=>{if((j*.618034)%1>820/n)return;const w=place3(p,q);m=Math.max(m,Math.hypot(...w));o.push([...w,p.v===2?2:.45+q[3]*.5,1])}));return o.map(q=>[q[0]/m*1.05,q[1]/m*1.05,q[2]/m*1.05,q[3],q[4]])}}
 })();
