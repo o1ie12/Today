@@ -156,7 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var popover: MenuPanel!
     var window: NSWindow!
     var hotKey: EventHotKeyRef?, talkKey: EventHotKeyRef?
-    let voice = Voice()
+    let voice = Voice(), hands = Hands()
     var web: WKWebView? { window.contentView?.subviews.first as? WKWebView }
     func js(_ code: String, _ args: [String: Any] = [:]) { web?.callAsyncJavaScript(code, arguments: args, in: nil, in: .page, completionHandler: nil) }
 
@@ -178,6 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
 
     func applicationDidFinishLaunching(_ n: Notification) {
         voice.tell = { [weak self] e, v in self?.js("voice(e, v)", ["e": e, "v": v]) }
+        hands.tell = { [weak self] e, v in self?.js("hands(e, v)", ["e": e, "v": v]) }
         // Menu bar panel
         let panelView = makeWebView(size: NSSize(width: 340, height: 460), ctx: "panel")
         popover = MenuPanel(content: panelView)
@@ -238,6 +239,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if let n = body["names"] as? String { voice.names = n.components(separatedBy: "\n") }
         if body["listen"] != nil { voice.listen() }
         if body["stop"] != nil { voice.stop() }
+        if let on = body["ears"] as? Bool { voice.keepListening(on) }
+        if body["cut"] != nil { voice.cut() }
+        if let on = body["hands"] as? Bool { hands.set(on) }
         if body["haptic"] != nil { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
         // Tasks left, shown next to the menu bar icon (0 hides it)
         if let n = body["count"] as? Int {
@@ -301,13 +305,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         popover.performClose(nil)
         let panel = NSSavePanel()
         panel.nameFieldStringValue = name ?? "today-backup.json"
-        panel.allowedContentTypes = [.json]
+        if (name ?? "").hasSuffix(".stl") { panel.allowsOtherFileTypes = true } else { panel.allowedContentTypes = [.json] }
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try json.write(to: url, atomically: true, encoding: .utf8)
             wv?.evaluateJavaScript("backupSaved()")
-        } catch { alert("Couldn't save the backup", error.localizedDescription) }
+        } catch { alert("Couldn't save the file", error.localizedDescription) }
     }
 
     func openBackup(into wv: WKWebView?) {
@@ -402,7 +406,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     // Closing the window drops its page. Everything is already saved, and it frees the memory.
     func windowWillClose(_ n: Notification) {
         guard (n.object as? NSWindow) === window else { return }
-        voice.stop()
+        voice.keepListening(false)
+        hands.set(false)
         window.contentView = NSView()
     }
 

@@ -71,19 +71,33 @@ Needs Xcode Command Line Tools (`xcode-select --install`).
 
 MIT: free to use, change and share.
 
-## Dashboard (6.0)
+## Dashboard (7.0)
 
 The app window is made of macOS glass and opens on a welcome screen. The menu bar panel stays the quick task list, and both share the same tasks.
 
-- **Home:** a greeting and the agent, a slowly turning ball of dots. Click it to unfold it into your places, or hold it to talk.
+There are no tabs. Click what you need, and the page breaks into dots that become it.
+
+- **Home:** a greeting and the agent, a slowly turning ball of dots. The red dots circling it are your open tasks and the dark ones are dates in the next 45 days. Click one and it fills the screen on its own. Click the agent and it opens into five small worlds, one for each place.
+- **One thing:** a single task or date, written in dots, with only what you can do about it. Finish it and the dots become a tick, then the next thing.
 - **Today:** the clock, what is next, the day ring, your countdowns and your tasks. Click a task to move it to tomorrow, rename it or delete it.
 - **Scout:** the week, every deadline, and how far away each one is. It can read official pages once a day and flag a date that changed.
 - **Progress:** tasks done, goals, monthly numbers, areas and the Sunday review.
 - **Memory:** search the notes in your folder, and bring a "should I" question to the Council, which argues both sides.
+- **Build:** a whiteboard made of dots. Draw something, and rough shapes are cleaned up. Lift it into 3D or make it round, take it apart, scan it for its size and weight, launch it, move parts, or throw one off the screen. Scroll to turn it, pinch to zoom. Mirror draws the other half for you. It saves an STL file for a 3D printer, where one unit is one millimetre. Every build is kept.
 
-The button at the bottom right (or **⌘,**) opens the settings: light or dark, six colours (graphite and black and white included), glass, sans or serif type, open or boxed panels, the agent's shape, size, dots and spin, the greeting, and when a new day starts. On the welcome screen, the red dots circling the agent are your open tasks and the dark ones are dates in the next 45 days. Click one to go to it. Opened, the agent splits into four small worlds: Today has a red dot for each open task, Scout has your dates on rings one week, one month and two months out, Progress fills up with the share of this week you have finished, and Memory has a strand for your notes.
+On every page the small agent at the bottom takes you back. The button at the bottom right (or **⌘,**) opens the settings.
 
-Press **⌘K** to find anything and **⌘Z** to undo. Hold **space** in the window, or **⌥J** anywhere, to talk. Speech is recognised on your Mac, and there is no AI inside the app.
+Press **⌘K** to find or do anything and **⌘Z** to undo.
+
+### Talking to it
+
+Tap **space** and it keeps listening until you tap again, or hold space (or **⌥J** anywhere) for one sentence. It stops by itself after 3 quiet minutes. It acts only on orders it knows, so other talk does nothing. Speech is recognised on your Mac, and there is no AI inside the app.
+
+- **Moving around:** "open up", "go to Scout", "show me SAT practice", "what's first", "done", "next", "go back", "scroll down", "look ahead two weeks", "dark mode", "undo", "stop listening"
+- **In Build:** "add a ring", "lift it", "make it round", "make it 200 millimeters tall", "make it red", "take it apart", "put it back", "scan it", "launch it", "turn it left", "zoom in", "write hello", "call it moon rocket", "3D print it"
+- Two at once works: "add a box and lift it"
+
+Say "use my hands" for hand control. Hold a hand up to the camera and pinch thumb and finger to press, draw or grab. Two pinches turn and zoom. Pictures are read on your Mac and never saved or sent, and the camera stays off until you ask.
 
 ### Files
 
