@@ -71,14 +71,15 @@ Needs Xcode Command Line Tools (`xcode-select --install`).
 
 MIT: free to use, change and share.
 
-## Dashboard (5.0)
+## Dashboard (6.0)
 
-The app window is made of macOS glass and has four places. The menu bar panel stays the quick task list, and both share the same tasks.
+The app window is made of macOS glass and opens on a welcome screen. The menu bar panel stays the quick task list, and both share the same tasks.
 
-- **Today:** the command center. Your next weeks run across the top as a line of lights with your countdowns as the peaks: hover a day to see what is on it, click to open it. Under it sit your tasks, dates, progress and notes. Click a task to move it to tomorrow, rename it or delete it.
+- **Home:** a greeting and the agent, a machine made of small cubes that follows your pointer. Click it to unfold it into your places, or hold it to talk.
+- **Today:** the clock, what is next, the day ring, your countdowns and your tasks. Click a task to move it to tomorrow, rename it or delete it.
 - **Scout:** the week, every deadline, and how far away each one is. It can read official pages once a day and flag a date that changed.
 - **Progress:** tasks done, goals, monthly numbers, areas and the Sunday review.
-- **Memory:** search the notes in your folder, and keep questions that need both sides argued.
+- **Memory:** search the notes in your folder, and bring a "should I" question to the Council, which argues both sides.
 
 Press **⌘K** to find anything and **⌘Z** to undo. Hold **space** in the window, or **⌥J** anywhere, to talk. Speech is recognised on your Mac, and there is no AI inside the app.
 
@@ -88,7 +89,7 @@ Everything is plain JSON in `~/Downloads/claude`, so you (or Claude) can edit it
 
 | File | What it holds |
 |---|---|
-| `today_dashboard.json` | Events, countdowns, weekly blocks, areas, goals, numbers, reviews |
+| `today_dashboard.json` | Your name for the greeting, events, countdowns, weekly blocks, areas, goals, numbers, reviews |
 | `today/brief.json` | Suggested tasks and notes for one date |
 | `today/watch.json` | Pages to check once a day, an optional shop to count, names for notes |
 | `today/council.json` | Answers to the questions you asked in Memory |

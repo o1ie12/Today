@@ -222,6 +222,7 @@
 
     <h2>updates</h2>
     <ul class="changelog">
+      <li><b>6.0</b> · Dec 2026: the window opens on a welcome screen with an agent built from thousands of small cubes. Click it and it unfolds into your places. A glass bar at the bottom replaces the sidebar, the clock and day ring are back, and Council has its own table.</li>
       <li><b>5.0</b> · Dec 2026: the dashboard is one command center made of real macOS glass. Your next weeks run across the top as a line of lights, with your countdowns as the peaks. Tasks, dates, progress and notes sit together under it. The menu bar list is unchanged.</li>
       <li><b>4.0</b> · Dec 2026: the dashboard is now four places: Today, Scout, Progress and Memory. Moving lights draw your day, your dates and your progress. Search your notes, move a task to tomorrow, undo anything, press ⌘K to find anything, or hold space to talk. The menu bar list is unchanged.</li>
       <li><b>3.0</b> · Dec 2026: opening the app now shows a dashboard for the semester: this week, deadlines, areas, goals, monthly numbers and a Sunday review. The menu bar keeps the quick task list, and both share the same tasks.</li>
@@ -251,7 +252,7 @@
   let settings = { font:'m', menubar:'full', dock:'on', count:'on', accent:'blue', dayStart:'4' };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY))); } catch {}
   let sideOpen = false;
-  const PANEL_W = 340, SIDE_W = 300, VERSION = '5.0';
+  const PANEL_W = 340, SIDE_W = 300, VERSION = '6.0';
   // Task: { id, text, done, doneOn: 'YYYY-MM-DD' | null, addedOn: 'YYYY-MM-DD' }
   let todos = [], selected = null;
   try { todos = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
