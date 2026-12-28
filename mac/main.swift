@@ -16,6 +16,10 @@ var statusDir: URL {
     return URL(fileURLWithPath: NSString(string: path).expandingTildeInPath).deletingLastPathComponent()
 }
 
+// Every read and write of your files happens here, in order, never on the main thread:
+// the first one can wait for macOS to ask "Today would like to access files in your Downloads folder".
+let disk = DispatchQueue(label: "today.files")
+
 var moreDir: URL { statusDir.appendingPathComponent("today") }
 
 // Every .md note in the folder, for searching. Read-only, and it stays on this Mac.
@@ -46,20 +50,35 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
             file = moreDir.appendingPathComponent(String(path.dropFirst(6)))
         default: file = root.appendingPathComponent(path)
         }
-        guard let data = path == "/data/notes.json" ? notes() : try? Data(contentsOf: file) else {
-            task.didFailWithError(URLError(.fileDoesNotExist)); return
+        guard path.hasPrefix("/data/") else { return reply(task, try? Data(contentsOf: file), file.pathExtension) }
+        let id = ObjectIdentifier(task)
+        waiting.insert(id)
+        disk.async {
+            var data: Data?, status = 200
+            if path == "/data/notes.json" { data = notes() }
+            else {
+                do { data = try Data(contentsOf: file) }
+                catch { status = (error as NSError).code == NSFileReadNoPermissionError ? 403 : 404; data = Data() }
+            }
+            DispatchQueue.main.async {
+                guard self.waiting.remove(id) != nil else { return }
+                self.reply(task, data, "json", status)
+            }
         }
+    }
+    private var waiting = Set<ObjectIdentifier>()
+    private func reply(_ task: WKURLSchemeTask, _ data: Data?, _ ext: String, _ status: Int = 200) {
+        guard let data else { task.didFailWithError(URLError(.fileDoesNotExist)); return }
         let types = ["html": "text/html", "js": "text/javascript", "svg": "image/svg+xml", "json": "application/json",
                      "png": "image/png", "webmanifest": "application/manifest+json"]
-        let mime = types[file.pathExtension] ?? "application/octet-stream"
-        // An HTTP-style response (status 200) so fetch() in the page sees response.ok
-        task.didReceive(HTTPURLResponse(url: task.request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
-                                        headerFields: ["Content-Type": "\(mime); charset=utf-8",
+        // An HTTP-style response so fetch() in the page sees response.ok
+        task.didReceive(HTTPURLResponse(url: task.request.url!, statusCode: status, httpVersion: "HTTP/1.1",
+                                        headerFields: ["Content-Type": "\(types[ext] ?? "application/octet-stream"); charset=utf-8",
                                                        "Content-Length": "\(data.count)", "Cache-Control": "no-store"])!)
         task.didReceive(data)
         task.didFinish()
     }
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) { waiting.remove(ObjectIdentifier(task)) }
 }
 
 // The menu bar panel. A non-activating floating panel (instead of NSPopover) so it opens
@@ -132,7 +151,7 @@ final class MenuPanel: NSPanel {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     var statusItem: NSStatusItem!
     var popover: MenuPanel!
     var window: NSWindow!
@@ -180,7 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         window.backgroundColor = NSColor(red: 0xF6/255, green: 0xF1/255, blue: 0xE6/255, alpha: 1)
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 560, height: 560)
-        window.contentView = makeWebView(size: window.frame.size, ctx: "dash", page: "dashboard.html")
+        window.delegate = self
         window.setFrameAutosaveName("MainWindow")
         if !window.setFrameUsingName("MainWindow") { window.center() }
         applyDockPolicy()
@@ -235,29 +254,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             guard let text = self.pendingStatus else { return }
             self.pendingStatus = nil
-            let dir = statusDir
-            guard FileManager.default.fileExists(atPath: dir.path) else { return }
-            try? text.write(to: dir.appendingPathComponent("today_status.json"), atomically: true, encoding: .utf8)
+            disk.async {
+                let dir = statusDir
+                guard FileManager.default.fileExists(atPath: dir.path) else { return }
+                try? text.write(to: dir.appendingPathComponent("today_status.json"), atomically: true, encoding: .utf8)
+            }
         }
     }
 
     // today_dashboard.json: events, areas, goals, monthly numbers and reviews (written right away)
-    func writeDashboard(_ json: String) {
-        let dir = statusDir
-        guard FileManager.default.fileExists(atPath: dir.path) else {
-            alert("Couldn't save the dashboard", "The folder \(dir.path) doesn't exist."); return
-        }
-        do { try json.write(to: dir.appendingPathComponent("today_dashboard.json"), atomically: true, encoding: .utf8) }
-        catch { alert("Couldn't save the dashboard", error.localizedDescription) }
-    }
+    func writeDashboard(_ json: String) { save(json, statusDir.appendingPathComponent("today_dashboard.json")) }
 
     // today/state.json: questions for Council, what was cleared, and what the watched pages said last time
-    func writeState(_ json: String) {
-        guard FileManager.default.fileExists(atPath: statusDir.path) else { return }
-        do {
-            try FileManager.default.createDirectory(at: moreDir, withIntermediateDirectories: true)
-            try json.write(to: moreDir.appendingPathComponent("state.json"), atomically: true, encoding: .utf8)
-        } catch { alert("Couldn't save", error.localizedDescription) }
+    func writeState(_ json: String) { save(json, moreDir.appendingPathComponent("state.json")) }
+
+    func save(_ json: String, _ file: URL) {
+        disk.async {
+            do {
+                guard FileManager.default.fileExists(atPath: statusDir.path) else { throw CocoaError(.fileNoSuchFile) }
+                try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try json.write(to: file, atomically: true, encoding: .utf8)
+            } catch { DispatchQueue.main.async { self.alert("Couldn't save \(file.lastPathComponent)", error.localizedDescription) } }
+        }
     }
 
     // Reads a page listed in today/watch.json. Nothing about you is sent, only the request for the page.
@@ -358,10 +376,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     @objc func showWindow() {
         popover.performClose(nil)
-        // Reopening after a close reloads the page, so it's never blank or stale
-        if !window.isVisible { (window.contentView as? WKWebView)?.reload() }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        // A fresh page each time the window opens
+        if web == nil {
+            let wv = makeWebView(size: window.contentLayoutRect.size, ctx: "dash", page: "dashboard.html")
+            window.contentView = wv
+            window.makeFirstResponder(wv)
+        }
+    }
+
+    // Closing the window drops its page. Everything is already saved, and it frees the memory.
+    func windowWillClose(_ n: Notification) {
+        guard (n.object as? NSWindow) === window else { return }
+        voice.stop()
+        window.contentView = NSView()
     }
 
     var panelWebView: WKWebView? { popover.contentView?.subviews.first as? WKWebView }
@@ -415,7 +444,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             DispatchQueue.main.async {
                 if id == 1 { if down { me.togglePanel() } }
                 else {
-                    if down { me.popover.performClose(nil); me.window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
+                    if down { me.showWindow() }
                     me.js(down ? "talkDown()" : "talkUp()")
                 }
             }

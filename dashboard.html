@@ -145,7 +145,8 @@ const norm=d=>{d=d||{};for(const k of['events','weekly','areas','metrics','goals
 const live=()=>todos.filter(t=>!(t.done&&t.doneOn<today())),open_=()=>live().filter(t=>!t.done&&!(t.on>today())),later=()=>live().filter(t=>!t.done&&t.on>today()).sort((a,b)=>a.on<b.on?-1:1),doneNow=()=>live().filter(t=>t.done);
 const late=t=>Math.max(0,diff(t.addedOn||today(),today())),perDay=()=>{const c={};todos.forEach(t=>{if(t.done&&t.doneOn)c[t.doneOn]=(c[t.doneOn]||0)+1});return c};
 const saveState=()=>{const j=JSON.stringify(st,null,1);mac?mac.postMessage({state:j}):localStorage.setItem('today-state',j)};
-const file=async(p,d)=>{try{const r=await fetch('/data/'+p+'?t='+Date.now(),{cache:'no-store'});if(r.ok)return JSON.parse(await r.text())}catch{}return d};
+let denied=false;const note_=x=>{$('#desk').innerHTML=`<p style="left:32px;top:96px;max-width:460px;font:400 20px/30px var(--serif)">${x}</p>`};
+const file=async(p,d)=>{try{const r=await fetch('/data/'+p+'?t='+Date.now(),{cache:'no-store'});if(r.status===403)denied=true;if(r.ok)return JSON.parse(await r.text())}catch{}return d};
 let saving=0;
 // read the newest file, change it, write it back, so edits Claude made meanwhile are kept
 let line_=Promise.resolve();const mutate=fn=>line_=line_.then(()=>write(fn));
@@ -461,13 +462,14 @@ addEventListener('keyup',e=>{if(e.code==='Space'&&down){e.preventDefault();talkU
 
 /* ---------- staying in step with the menu bar list and with Claude's files ---------- */
 let snap='';
-async function refresh(){if(saving)return;const l=mac?null:localStorage.getItem('today-dashboard-local'),[d,b,w,c,s]=await Promise.all([l?JSON.parse(l):file('dashboard.json',null),file('brief.json',null),file('watch.json',{pages:[]}),file('council.json',{answers:[]}),st?null:mac?file('state.json',{}):JSON.parse(localStorage.getItem('today-state')||'null')||file('state.json',{})]);if(saving)return;
+async function refresh(){if(saving)return;const l=mac?null:localStorage.getItem('today-dashboard-local'),[d,b,w,c,s]=await Promise.all([l?JSON.parse(l):file('dashboard.json',null),file('brief.json',null),file('watch.json',{pages:[]}),file('council.json',{answers:[]}),st?null:mac?file('state.json',{}):JSON.parse(localStorage.getItem('today-state')||'null')||file('state.json',{})]);if(saving)return;if(denied){denied=false;if(!data)note_('Today cannot read its files. In System Settings, open Privacy & Security, then Files and Folders, and turn on Downloads for Today. Then open Today again.');return}
  if(!st)st={...blank(),...s};if(d||!data)data=norm(d);brief=b;watch=w;watch.pages??=[];council=c;readTodos();const k=JSON.stringify([data,b,w,c,todos,today()]);if(k!==snap&&!(typing()&&snap)){snap=k;paint()}
  if(watch.pages.length&&st.scout.checked!==today()&&Date.now()-(st.scout.tried||0)>18e5)scan();if(watch.shop&&Date.now()-(st.shop.at||0)>36e5)till()}
 window.addEventListener('storage',e=>{if(e.key===KEY){readTodos();if(!typing())paint()}if(e.key===SKEY){loadSettings();settings.accent!=='blue'?document.documentElement.dataset.accent=settings.accent:delete document.documentElement.dataset.accent;colours();paint()}if(e.key===THEME){e.newValue==='dark'?document.documentElement.dataset.theme='dark':delete document.documentElement.dataset.theme;colours();wake()}});
 addEventListener('focus',()=>{active=Date.now();refresh();wake()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();wake()}});addEventListener('resize',size);
 setInterval(()=>{if(!document.hidden&&document.hasFocus())refresh()},20000);
 setInterval(()=>{if(document.hidden||!data)return;ticking();const n=$('#until');if(n&&+n.dataset.at<=Date.now()&&!typing())paint();if(new Date().getSeconds()===0)wake()},1000);
+setTimeout(()=>{if(!data)note_('Waiting for your Mac. Look for a message asking to let Today use your Downloads folder, and choose Allow.')},1500);
 colours();W=innerWidth;H=innerHeight;rest();refresh().then(()=>{size()});
 </script>
 </body>
