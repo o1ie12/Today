@@ -23,13 +23,22 @@ final class Voice {
         guard let rec, rec.isAvailable, rec.supportsOnDeviceRecognition else { ears = false; return tell("broken", "") }
         let node = engine.inputNode, f = node.outputFormat(forBus: 0)
         guard f.sampleRate > 0, f.channelCount > 0 else { ears = false; return tell("broken", "") }
+        // low, middle and high parts of the voice, about 50 times a second. only these numbers reach the page
+        let step = max(1, Int(f.sampleRate / 50)), a = Float(1 - exp(-2 * Double.pi * 400 / f.sampleRate)), c = Float(1 - exp(-2 * Double.pi * 2000 / f.sampleRate))
+        var lo: Float = 0, md: Float = 0
         node.installTap(onBus: 0, bufferSize: 1024, format: f) { b, _ in
             self.lock.lock(); let r = self.req; self.lock.unlock()
             r?.append(b)
             guard let d = b.floatChannelData?[0], b.frameLength > 0 else { return }
-            var sum: Float = 0; for i in 0..<Int(b.frameLength) { sum += d[i] * d[i] }
-            let level = min(1, sqrt(sum / Float(b.frameLength)) * 9)
-            DispatchQueue.main.async { if self.live, !self.ears || level > 0.08 { self.tell("level", String(format: "%.3f", level)) } }
+            var out: [String] = [], loud: Float = 0, i = 0; let n = Int(b.frameLength)
+            while i < n {
+                let e = min(n, i + step); var x: Float = 0, y: Float = 0, z: Float = 0
+                for k in i..<e { let v = d[k]; lo += a * (v - lo); md += c * (v - md); x += lo * lo; y += (md - lo) * (md - lo); z += (v - md) * (v - md) }
+                let m = Float(e - i), q = [sqrt(x / m) * 9, sqrt(y / m) * 12, sqrt(z / m) * 20].map { min(1, $0) }
+                loud = max(loud, q.max() ?? 0); out.append(q.map { String(format: "%.3f", $0) }.joined(separator: ",")); i = e
+            }
+            let said = out.joined(separator: ";"), peak = loud
+            DispatchQueue.main.async { if self.live, !self.ears || peak > 0.05 { self.tell("level", said) } }
         }
         begin(rec)
         engine.prepare()

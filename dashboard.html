@@ -45,7 +45,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radi
 #desk[data-k=build]{z-index:1}#desk[data-k=build] :is(.tools,.picked,.bname){text-shadow:0 0 4px var(--bg),0 0 8px var(--bg),0 0 12px var(--bg)}#desk[data-k=build]~#bar:not(:has(.big)){left:auto;right:128px;z-index:1}#desk[data-k=build]~#over{z-index:1}
 #find,#gear,#set,#cmd,#bar,#tip,#ear,.fing{z-index:2}
 .picked{left:0;right:0;bottom:92px;text-align:center;color:var(--ink2);pointer-events:none}.picked p{color:var(--ink)}.picked .acts{justify-content:center}.picked button{pointer-events:auto}.narrow .tools.far{display:none}
-#ear{position:fixed;left:calc(50% + 44px);bottom:36px;font-size:12px;line-height:20px;color:var(--ink3);pointer-events:none;white-space:nowrap}
+#ear{position:fixed;left:calc(50% + 56px);bottom:36px;font-size:14px;line-height:20px;color:var(--ink2);pointer-events:none;white-space:nowrap}
 .fing{position:fixed;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:2px solid var(--acct);pointer-events:none;opacity:0;transition:opacity .2s}.fing.on{opacity:.8}.fing.shut{background:var(--hot);border-color:var(--hot);opacity:1}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .hello .start{margin-top:16px;font-size:17px;line-height:28px;color:var(--acct);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;text-decoration-color:var(--acc)}.hello .start:hover{text-decoration-color:currentColor}
@@ -55,7 +55,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radi
 /* home */
 .hello{left:8vw;top:46%;transform:translateY(-50%)}.hello h1{font:400 clamp(44px,5.4vw,84px)/1.06 var(--serif);letter-spacing:-.02em;margin-bottom:24px}.hello p{font-size:17px;line-height:28px;color:var(--ink2)}.narrow .hello{left:32px;top:72px;transform:none}.narrow .hello h1{font-size:40px;margin-bottom:8px}.narrow .open.hello p{display:none}
 .seat{position:absolute;transform:translateX(-50%);font:400 17px/24px var(--serif);color:var(--ink2)}
-.agent{border-radius:50%}.agent:focus-visible{border-radius:50%}.hint{width:320px;text-align:center;font-size:13px;color:var(--ink3)}
+.agent{border-radius:50%}.agent:focus-visible{border-radius:50%}.talking .hint{visibility:hidden}.hint{width:320px;text-align:center;font-size:13px;color:var(--ink3)}
 .spot{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;border-radius:24px}.spot b{transition:color .2s}.spot:hover b{color:var(--acct)}.spot b{font:400 22px/28px var(--serif)}.spot span{font-size:13px;color:var(--ink3);padding-bottom:12px;white-space:nowrap}
 .hand{position:absolute;width:2px;transform-origin:50% 100%;background:linear-gradient(var(--hot) 16px,transparent 16px);border-radius:1px}
 kbd,.meta{font:12px/18px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink3);font-variant-numeric:tabular-nums}
@@ -148,7 +148,7 @@ button.lbl{pointer-events:auto}button.lbl:hover,button.lbl.on{color:var(--ink)}b
 <label id="dial"><input type="range" min="0" aria-label="Look ahead"><output></output></label>
 <button id="find" aria-label="Search or do anything"></button><button id="gear" aria-label="Settings" aria-expanded="false" aria-controls="set"></button>
 <aside id="set" aria-label="Settings" inert></aside>
-<div id="ear"></div><div id="tip"></div><i class="fing"></i><i class="fing"></i>
+<div id="ear"></div><p id="said" class="sr" aria-live="polite"></p><div id="tip"></div><i class="fing"></i><i class="fing"></i>
 <div id="bar" role="status"></div>
 <div id="cmd" role="dialog" aria-label="Search"><input role="combobox" aria-expanded="true" aria-controls="hits" autocomplete="off" spellcheck="false" placeholder="Find or do anything" aria-label="Find or do anything"><ul id="hits" role="listbox"></ul></div>
 <script src="workshop.js"></script>
@@ -262,7 +262,7 @@ const cv=$('#c'),gl=cv.getContext('webgl2',{alpha:true,antialias:true,powerPrefe
 const VS=`#version 300 es
 precision highp float;
 in vec3 c;in vec3 n;in vec4 s;in vec4 b;in vec4 p;in vec4 m;in vec4 r;
-uniform vec2 res;uniform float t,at,d,sw,open,lvl,busy;uniform vec3 C;uniform vec2 rot,ptr,ctr,fx;uniform vec4 cam;uniform float sel;uniform vec3 low,acc,acct,hot;out vec3 col;
+uniform vec2 res;uniform float t,at,d,sw,open,busy,amp;uniform vec3 C,vo;uniform vec2 rot,ptr,ctr,fx;uniform vec4 cam;uniform float sel;uniform vec3 low,acc,acct,hot;out vec3 col;
 vec3 turn(vec3 q,vec2 a){float k=cos(a.x),e=sin(a.x);q=vec3(q.x*k+q.z*e,q.y,q.z*k-q.x*e);k=cos(a.y);e=sin(a.y);return vec3(q.x,q.y*k-q.z*e,q.z*k+q.y*e);}
 vec3 ramp(float v){return v<.6?mix(low,acc,.22+v/.6*.78):mix(acc,acct,(v-.6)/.4);}
 void main(){float kind=m.y,k=clamp((t-at-r.x*d)/(.95*d),0.,1.),e=k*k*k*(k*(k*6.-15.)+10.),h=sin(3.14159*k);
@@ -271,10 +271,11 @@ void main(){float kind=m.y,k=clamp((t-at-r.x*d)/(.95*d),0.,1.),e=k*k*k*(k*(k*6.-
  else{vec3 o;if(kind>3.5){vec3 w=b.xyz+p.xyz*cam.w;q=turn(w,cam.xy)*cam.z;q.z=min(q.z,760.);float D=clamp(q.z/440.*.5+.5,0.,1.);
    if(v<1.5){v*=m.z<-.5?.8+.4*D:.5+.6*D;if(sel>-.5&&m.z>-.5)v=abs(m.z-sel)<.5?min(1.,v+.3):v*.5;}
    if(m.z>-.5){if(abs(w.y-fx.y)<9.)v=2.;q.y-=fx.x*(1.-.35*fract(r.y*7.));}sz*=mix(1.,cam.z,.5)*(.8+.4*D);o=vec3(ctr,0.);}
-  else if(kind<1.5){q=turn(q*(1.+.07*open)*(1.+lvl*.3*max(0.,sin(p.w*.7+t*9.))),rot);float D=clamp((q.z/length(b.xyz)*length(p.xyz)+1.1)/2.2,0.,1.),band=sin(p.y*5.+sin(p.x*3.)*1.6+p.z*2.);v=min(1.,D*.62+max(0.,band)*.42*(.35+D)+.22*open);sz*=.75+v*1.15;o=C;}
+  else if(kind<1.5){q=turn(q*(1.+.07*open)*(1.+amp*(vo.x*(.35+.3*sin(p.y*4.-t*13.))+vo.y*.75*sin(p.y*8.+t*24.)*sin(p.x*7.-t*19.)+vo.z*.6*sin(r.y*40.+t*70.))),rot);float D=clamp((q.z/length(b.xyz)*length(p.xyz)+1.1)/2.2,0.,1.),band=sin(p.y*5.+sin(p.x*3.)*1.6+p.z*2.);v=min(1.,D*.62+max(0.,band)*.42*(.35+D)+.22*open);sz*=.75+v*1.15;o=C;}
   else{bool body=p.w>0.;vec2 a=body?vec2(t*.32+p.z,.44):vec2(sin(t*.7+p.z)*.65,.36);q=turn(q,a);cb=turn(c,a);nn=turn(n,a);float D=body?clamp(q.z/p.w*.5+.5,0.,1.):0.;if(body){sz*=.6+D*.7;if(v<1.5)v*=.45+.55*D;}else v*=.6+.4*clamp(q.z/30.+.5,0.,1.);o=vec3(p.xy,0.);}
   float f=kind<1.5?1.:1100./(1100.-q.z);q=vec3(o.xy+q.xy*f,q.z);sz*=f;}
  vec3 pos=mix(s.xyz,q,e);float g=r.y+k*3.;pos+=h*sw*r.z*vec3(cos(g),sin(g),.8*sin(r.y*2.));
+ if(kind<.5||kind>1.5&&kind<2.5)pos.y+=(vo.x*4.+vo.y*5.)*sin(distance(pos.xy,C.xy)*.04-t*24.);
  vec2 away=pos.xy-ptr;float l=length(away),big=kind<.5?999.:length(b.xyz)/max(length(p.xyz),.01),near=kind<.5?64.:min(110.,big*1.4);if(kind<1.5&&l<near&&l>1.)pos.xy+=away/l*(1.-l/near)*(kind<.5?10.:min(26.,big*.2));
  vec2 z=vec2(h*sw*r.w,h*sw*r.w*.7);cb=turn(cb,z);nn=turn(nn,z);sz=mix(s.w,sz,e)*(1.+h*sw*.35);if(kind>2.5&&kind<3.5)sz*=p.x*(1.-smoothstep(.95,1.04,(t-at)/d-r.x));pos+=cb*sz;
  float shade=.42+.72*max(dot(normalize(nn),normalize(vec3(-.35,-.55,.95))),0.);col=v>1.5?hot:ramp(clamp(v,0.,1.));col*=kind<1.5||p.w!=0.?mix(1.,shade,h*sw):shade;
@@ -292,7 +293,7 @@ const up=()=>{for(const [k,a] of Object.entries({s:SS,b:BB,p:PP,m:MM,r:RND})){gl
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{start();wake()});
 const turn3=(q,a,b)=>{let k=Math.cos(a),e=Math.sin(a);const x=q[0]*k+q[2]*e,z=q[2]*k-q[0]*e;k=Math.cos(b);e=Math.sin(b);return[x,q[1]*k-z*e,z*k+q[1]*e]};
 // where every cube is right now, so a change of mind mid flight carries on from there
-function freeze(){for(let i=0;i<N;i++){const j=i*4,kind=MM[j+1],k=still?1:Math.max(0,Math.min(1,(t-F.at-RND[j]*F.d)/(.95*F.d))),e=k*k*k*(k*(k*6-15)+10),h=Math.sin(Math.PI*k);let q=[BB[j],BB[j+1],BB[j+2]],z=BB[j+3],o=null;
+function freeze(from=0,to=N){for(let i=from;i<to;i++){const j=i*4,kind=MM[j+1],k=still?1:Math.max(0,Math.min(1,(t-F.at-RND[j]*F.d)/(.95*F.d))),e=k*k*k*(k*(k*6-15)+10),h=Math.sin(Math.PI*k);let q=[BB[j],BB[j+1],BB[j+2]],z=BB[j+3],o=null;
   if(kind===1){const l=Math.hypot(...q)||1,u=Math.hypot(PP[j],PP[j+1],PP[j+2]);q=turn3(q.map(v=>v*(1+.07*near_)),spin+yaw,pitch);const D=Math.max(0,Math.min(1,(q[2]/l*u+1.1)/2.2)),b=Math.sin(PP[j+1]*5+Math.sin(PP[j]*3)*1.6+PP[j+2]*2);z*=.75+1.15*Math.min(1,D*.62+Math.max(0,b)*.42*(.35+D)+.22*near_);o=[F.c.x,F.c.y]}else if(kind===2){const w=PP[j+3]>0;q=turn3(q,w?t*.32+PP[j+2]:Math.sin(t*.7+PP[j+2])*.65,w?.44:.36);o=[PP[j],PP[j+1]]}else if(kind===3&&(k>=1||!PP[j]))z=0;else if(kind===4){const e=WS.see(q,[PP[j],PP[j+1],PP[j+2]]);q=e;q[1]-=MM[j+2]>-.5?WS.fx.go:0;z*=(1+WS.Z())/2}
   if(o){const f=kind===1?1:1100/(1100-q[2]);q=[o[0]+q[0]*f,o[1]+q[1]*f,q[2]];z*=f}const g=RND[j+1]+k*3,am=h*F.sw*RND[j+2];
   SS[j]+=(q[0]-SS[j])*e+am*Math.cos(g);SS[j+1]+=(q[1]-SS[j+1])*e+am*Math.sin(g);SS[j+2]+=(q[2]-SS[j+2])*e+am*.8*Math.sin(RND[j+1]*2);SS[j+3]=(SS[j+3]+(z-SS[j+3])*e)*(1+h*F.sw*.35)}}
@@ -318,23 +319,35 @@ function send(to,sig,quick,show,old,core=[]){if(F&&F.sig===sig)return;if(!to.len
  if(burst&&to.seg){const [a,b]=to.seg(burst.k);for(let i=C;i<N-K;i++){const j=(i-C)%M;if(j>=a&&j<b){const z=(i%23)/23*T;SS[i*4]=burst.x+Math.cos(z)*6;SS[i*4+1]=burst.y+Math.sin(z)*6}}}burst=null;
  for(let i=0;i<N;i++){const j=i*4,z=i-(N-K);if(z>=0){if(kept&&MM[j+1]===3){PP[j]=0;continue}const w=show?L[z*L.length/K|0]:[SS[j],SS[j+1],0];BB[j]=w[0];BB[j+1]=w[1];BB[j+2]=0;BB[j+3]=1.5;MM[j]=w[2];MM[j+1]=3;MM[j+2]=-9;PP[j]=show?1:0;PP[j+1]=PP[j+2]=0;PP[j+3]=1;continue}
   const q=i<C?core[i]:to[(i-C)%M];BB[j]=q[0];BB[j+1]=q[1];BB[j+2]=q[7]||0;BB[j+3]=q[2];MM[j]=q[3];MM[j+1]=q[6]||0;MM[j+2]=q[4]===undefined?-9:q[4];for(let n=0;n<4;n++)PP[j+n]=q[8+n]||0}
- F={k:place,sig,d:quick?.3:{slow:1.7,fast:.6}[settings.fly]||1,at:t,sw:quick?0:show||place==='home'?.85:place==='progress'?.4:.12,c:{x:A.x,y:A.y},n:C+M,show};KT=K;if(gl)up();wake();clearTimeout(done_);done_=setTimeout(()=>{if(F&&t<F.at+1.5*F.d&&(document.hidden||performance.now()-last>1000)){t=F.at+2;frame()}},2500)}
+ F={k:place,sig,d:quick?.3:{slow:1.7,fast:.6}[settings.fly]||1,at:t,sw:quick?0:show||place==='home'?.85:place==='progress'?.4:.12,c:{x:A.x,y:A.y},n:C+M,show,B:place==='home'?ballN:to===core?C*2:C};F.til=F.whole=t+1.5*F.d;KT=K;if(told)form(true);if(gl)up();wake();settle()}
 // if the window is out of sight the animation is paused, so just put everything in place
-let done_=0;
+let done_=0;const settle=()=>{clearTimeout(done_);done_=setTimeout(()=>{if(F&&t<F.til&&(document.hidden||performance.now()-last>1000)){t=F.til+.1;frame()}},2500)};
+// an answer is written with the agent's own lights: the ball comes apart, spells it, and becomes the ball again
+let told='',ballN=0;
+function telling(){const mid=place==='home'&&!agent,w=mid?(narrow?W-64:Math.min(A.R*2.5,(W-A.x)*2-48)):W-(narrow?250:300),q=words(told,0,0,w*2,(mid?A.R*1.7:76)*2,(mid?Math.min(56,A.R*.25):32)*2,3400,true,.97,36).pts;let a=1e9,b=-1e9;for(const p of q){a=Math.min(a,p[1]);b=Math.max(b,p[1])}
+ return q.map(p=>[(mid?A.x:W/2)+p[0]/2,(mid?A.y:H-46)+(p[1]-(a+b)/2)/2,p[2]*.64])}
+function form(on){if(!F||!F.B)return;const B=F.B,P=on?telling():null;if(on&&!P.length)return;freeze(0,B);
+ if(F.ball)freeze(F.e0,F.e0+F.ex);else{F.ball=[BB,MM,PP].map(a=>a.slice(0,B*4));F.e0=F.n;F.ex=Math.max(0,Math.min(3400-B,N-KT-F.n-(place==='build'?900:0)));F.n+=F.ex;for(let n=0;n<F.ex;n++){const a=(n%B)*4;SS.set(SS.subarray(a,a+4),(F.e0+n)*4)}}
+ const D={slow:1.7,fast:.6}[settings.fly]||1;if(t>=F.til||F.d<D){for(let i=0;i<N;i++)RND[i*4]=0;F.at=t-2*D;F.d=D;F.sw=.85}
+ const all=B+F.ex,off=(t-F.at)/F.d;for(let n=0;n<all;n++){const i=n<B?n:F.e0+n-B,j=i*4;if(on){const q=P[all<P.length?n*P.length/all|0:n%P.length];BB[j]=q[0];BB[j+1]=q[1];BB[j+2]=0;BB[j+3]=q[2];MM[j]=.97;MM[j+1]=0;MM[j+2]=-9;PP[j]=PP[j+1]=PP[j+2]=PP[j+3]=0}else{const a=(n%B)*4;[BB,MM,PP].forEach((x,k)=>x.set(F.ball[k].subarray(a,a+4),j))}RND[j]=off+LAG[i]*.7}
+ F.til=t+1.5*F.d;if(gl)up();wake();settle()}
 let after=null;
 function frame(){after?.();const tip=$('#tip');if(mk){if(tip.textContent!==mk.t)tip.textContent=mk.t;const w=tip.offsetWidth;tip.style.transform=`translate(${Math.max(8,Math.min(W-w-8,mk.x-w/2))}px,${mk.ty??mk.y-38}px)`}tip.style.visibility=mk?'visible':'hidden';
  if(!gl||gl.isContextLost())return;gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!F)return;
- gl.uniform2f(U.res,W,H);for(const [k,v] of Object.entries({t,at:still?-99:F.at,d:F.d,sw:still?0:F.sw,open:near_,lvl,busy:busy?1:0}))gl.uniform1f(U[k],v);gl.uniform3f(U.C,F.c.x,F.c.y,0);gl.uniform2f(U.rot,spin+yaw,pitch);gl.uniform2f(U.ptr,mx,my);{const c=WS.ctr(),k=WS.cam;gl.uniform2f(U.ctr,c.x,c.y);gl.uniform4f(U.cam,k.y,k.p,WS.Z(),k.e);gl.uniform2f(U.fx,WS.fx.go,WS.fx.scan);gl.uniform1f(U.sel,WS.S.sel)}for(const k of['low','acc','acct','hot'])gl.uniform3fv(U[k],COL[k]);
- gl.drawArraysInstanced(gl.TRIANGLES,0,36,Math.min(N,Math.max(F.n,t<F.at+1.5*F.d?N:0)))}
+ gl.uniform2f(U.res,W,H);for(const [k,v] of Object.entries({t,at:still?-99:F.at,d:F.d,sw:still?0:F.sw,open:near_,busy:busy?1:0,amp:(A.R<40?.8:.24)*(still?.3:1)}))gl.uniform1f(U[k],v);gl.uniform3f(U.C,F.c.x,F.c.y,0);gl.uniform3f(U.vo,...vo);gl.uniform2f(U.rot,spin+yaw,pitch);gl.uniform2f(U.ptr,mx,my);{const c=WS.ctr(),k=WS.cam;gl.uniform2f(U.ctr,c.x,c.y);gl.uniform4f(U.cam,k.y,k.p,WS.Z(),k.e);gl.uniform2f(U.fx,WS.fx.go,WS.fx.scan);gl.uniform1f(U.sel,WS.S.sel)}for(const k of['low','acc','acct','hot'])gl.uniform3fv(U[k],COL[k]);
+ gl.drawArraysInstanced(gl.TRIANGLES,0,36,Math.min(N,Math.max(F.n,t<F.whole?N:0)))}
 // it runs while something moves and for a short while after you stop, then rests so the laptop stays cool
-function loop(m){raf=0;const inB=place==='build',fly=F&&t<F.at+1.5*F.d||inB&&WS.moving();if(m-last>(fly?12:30)){const dt=Math.min(.05,(m-last)/1000);last=m;t+=dt;lvl*=.86;if(inB)WS.tick(dt);const s=1-Math.exp(-dt*6),on=mx>-900&&!still;
+// the voice arrives in short slices, played back one by one so the dots follow it closely. it adjusts to a quiet or loud microphone
+let V=[],vo=[0,0,0],peak=.15,vt=0;
+function hum(dt){const k=Math.exp(-dt*12);vo=vo.map(x=>x*k);vt=V.length?vt+dt:0;while(vt>=.02&&V.length){vt-=.02;const q=V.shift();peak=Math.max(.15,peak*.997,...q);vo=vo.map((x,i)=>Math.max(x,q[i]/peak))}lvl=Math.max(...vo)}
+function loop(m){raf=0;const inB=place==='build',fly=F&&t<F.til||inB&&WS.moving();if(m-last>(fly||V.length||lvl>.03?12:30)){const dt=Math.min(.05,(m-last)/1000);last=m;t+=dt;hum(dt);if(inB)WS.tick(dt);const s=1-Math.exp(-dt*6),on=mx>-900&&!still;
   yaw+=((on?(mx/W-.5)*1.1:0)-yaw)*s;pitch+=(.32+(on?(my/H-.5)*.7:0)-pitch)*s;spin+=still?0:dt*(.22+near_*.9)*settings.spin/100;if(!still&&!document.querySelector('.sat:hover'))orbit+=dt*.16*Math.min(2,settings.spin/100);near_+=((hov==='agent'||(talk!=='idle'&&!ears)||lvl>.12?1:0)-near_)*s;frame()}
- if(fly||busy||(talk!=='idle'&&!ears)||lvl>.03||inB&&WS.S.auto&&Date.now()-active<120000||(!still&&document.hasFocus()&&Date.now()-active<(place==='home'?40000:4000)))wake()}
+ if(fly||busy||(talk!=='idle'&&!ears)||lvl>.03||V.length||inB&&WS.S.auto&&Date.now()-active<120000||(!still&&document.hasFocus()&&Date.now()-active<(place==='home'?40000:4000)))wake()}
 function wake(){if(!raf&&!document.hidden)raf=requestAnimationFrame(loop)}
 /* shapes written in lights */
 const pad=document.createElement('canvas'),pg=pad.getContext('2d',{willReadFrequently:true});
-function words(txt,x,y,w,h,max,budget,mid,v=.95){const font=z=>settings.type==='serif'?`500 ${z}px ui-serif,"New York",Georgia,serif`:`600 ${z}px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif`;let z=Math.max(26,max),lines;
- for(;z>24;z-=2){pg.font=font(z);lines=[''];for(const q of txt.split(' ')){const l=lines.at(-1),n=l?l+' '+q:q;if(l&&pg.measureText(n).width>w)lines.push(q);else lines[lines.length-1]=n}if(lines.length*z*1.12<=h&&lines.every(l=>pg.measureText(l).width<=w))break}
+function words(txt,x,y,w,h,max,budget,mid,v=.95,lo=24){const font=z=>settings.type==='serif'?`500 ${z}px ui-serif,"New York",Georgia,serif`:`600 ${z}px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif`;let z=Math.max(lo+2,max),lines;
+ for(;z>lo;z-=2){pg.font=font(z);lines=[''];for(const q of txt.split(' ')){const l=lines.at(-1),n=l?l+' '+q:q;if(l&&pg.measureText(n).width>w)lines.push(q);else lines[lines.length-1]=n}if(lines.length*z*1.12<=h&&lines.every(l=>pg.measureText(l).width<=w))break}
  const lh=z*1.12,hh=Math.ceil(lines.length*lh+z*.25);pad.width=Math.ceil(w);pad.height=hh;pg.font=font(z);pg.fillStyle='#000';pg.textBaseline='top';pg.textAlign=mid?'center':'left';lines.forEach((l,i)=>pg.fillText(l,mid?w/2:0,i*lh+z*.06));
  const d=pg.getImageData(0,0,pad.width,hh).data;let o,q=2;do{o=[];for(let b=q/2;b<hh;b+=q)for(let a=q/2;a<pad.width;a+=q)if(d[((b|0)*pad.width+(a|0))*4+3]>110)o.push([x+a-(mid?w/2:0),y+b,q*.82,v]);q+=.15}while(o.length>budget);return{pts:o,end:y+lines.length*lh}}
 const num=(x,cx,cy,w,h,most=1000)=>{const q=words(x,cx,0,w,h*1.6,h,most,true).pts,a=Math.min(...q.map(p=>p[1])),b=Math.max(...q.map(p=>p[1]));return q.map(p=>[p[0],p[1]-(a+b)/2+cy,p[2],p[3]])};
@@ -363,7 +376,7 @@ const views={
  home(){const n=open_().length,c=data.countdowns.filter(c=>c.date>=today())[0],T_=today(),wk=monday(T_),D=perDay(),wkDone=[...Array(7)].reduce((a,_,i)=>a+(D[plus(wk,i)]||0),0);A=narrow?{x:W/2,y:H*(agent?.56:.58),R:Math.min(H*.17,W*.17)}:{x:W*.69,y:H*.46,R:Math.min(H*.25,W*.155)};A.R*=settings.size/100;const {x,y,R}=A;const sats=agent||narrow?[]:[...open_().slice(0,8).map(q=>({c:'',a:'focus',id:'t:'+q.id,t:q.text,d:1.2})),...data.countdowns.filter(q=>q.date>=T_&&diff(T_,q.date)<=45).slice(0,4).map(q=>({c:' day',a:'focus',id:`d:${q.date}|${q.title}`,t:`${q.title}, ${away(diff(T_,q.date))}`,d:1.26+diff(T_,q.date)/45*.2}))];
   after=()=>{marks=[];const l=$$('.sat');if(l.length!==sats.length)return;sats.forEach((q,i)=>{const g=orbit+i*T/sats.length,u=Math.cos(g)*q.d,z=Math.sin(g),k=1+z*.25;l[i].style.transform=`translate(${(x+u*R).toFixed(1)}px,${(y+(z*.42-u*.2)*q.d*R).toFixed(1)}px)`;l[i].firstChild.style.transform=`scale(${k.toFixed(2)})`;l[i].style.opacity=z<0&&Math.abs(u)<.96?.28:1;l[i].classList.toggle('left',x+u*R>W-240)})};
   const spots=[['today',n?`${n} left`:'Your list'],['ahead',c?`${c.title} in ${diff(T_,c.date)} days`:'Your dates'],['build',WS.parts().length?WS.book().name:'Draw something'],['progress',`${wkDone} done this week`],['ask',units.length?`${units.length.toLocaleString()} lines of notes`:'Your notes']].map(([k,z],i)=>{const a=-T/4+i*T/5;return{k,z:cnt[k]?`${cnt[k]} to look at`:z,x:x+Math.cos(a)*R*1.36,y:y+Math.sin(a)*R*1.2-R*.06-(narrow&&!i?22:0)}});
-  let o;if(agent){o=body(R*(narrow?.32:.42),1500);for(const [i,q] of spots.entries())for(const p of BODY[q.k]())o.push([p[0]*R*.34,p[1]*R*.34,Math.max(1.1,R*.0062)*p[4],p[3],undefined,0,2,p[2]*R*.34,q.x,q.y-R*.07,i*1.3,R*.34])}else o=body(R);
+  let o;if(agent){o=body(R*(narrow?.32:.42),1500);for(const [i,q] of spots.entries())for(const p of BODY[q.k]())o.push([p[0]*R*.34,p[1]*R*.34,Math.max(1.1,R*.0062)*p[4],p[3],undefined,0,2,p[2]*R*.34,q.x,q.y-R*.07,i*1.3,R*.34])}else o=body(R);ballN=agent?1500:o.length;
   const h1=[settings.hello||'Welcome home',settings.name??data.name??''],sans=settings.type!=='serif',big=Math.max(44,Math.min(sans?88:84,W*(sans?.056:.054)));pg.font=`${sans?600:400} 100px ${sans?'-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif':'ui-serif,"New York",Georgia,serif'}`;
   const wide=Math.max(...h1.map(q=>pg.measureText(q+',').width))*.97/100,fit=narrow?0:Math.max(24,Math.min(big,(x-R*(agent?1.86:1.2)-W*.08)/wide));
   const first=things()[0],say_=`${n?`${many(n,'thing')} on your list`:'Nothing on your list yet'}${c?`, and ${c.title} is ${away(diff(T_,c.date))}`:''}`;
@@ -505,8 +518,8 @@ function go(k,open){if(k===place){if(k==='home'&&agent){agent=false;panel()}retu
 function size(){const was=W+'x'+H,ready=cv.width!==300;W=innerWidth;H=innerHeight;narrow=W<880;const d=Math.min(devicePixelRatio||1,2);cv.width=W*d;cv.height=H*d;if(!ready&&F&&was===W+'x'+H)return wake();if(F)F.sig='';panel(true);frame()}
 
 /* ---------- doing things ---------- */
-let gone8=0;const rest=()=>{if(talk==='idle')$('#bar').innerHTML=''};
-function say(x,back=true){if(talk!=='idle')return;$('#bar').innerHTML=`<div><span>${esc(x)}</span>${back&&past.length?'<button class="undo" data-b="undo">Undo</button>':''}</div>`;clearTimeout(gone8);gone8=setTimeout(rest,7000)}
+let gone8=0;const rest=()=>{if(talk!=='idle')return;$('#bar').innerHTML='';ear();unsay()};
+function say(x,back=true){if(talk!=='idle')return;if(byVoice)return reply(x);$('#bar').innerHTML=`<div><span>${esc(x)}</span>${back&&past.length?'<button class="undo" data-b="undo">Undo</button>':''}</div>`;clearTimeout(gone8);gone8=setTimeout(rest,7000)}
 const buzz=()=>mac?.postMessage({haptic:1}),newTask=x=>({id:crypto.randomUUID(),text:x,done:false,doneOn:null,addedOn:today()});
 function addTasks(x){const l=x.split('\n').map(x=>x.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/,'').trim()).filter(Boolean);if(!l.length)return;readTodos();keep();todos.push(...l.map(newTask));saveTodos();if($('#newTask'))$('#newTask').value='';paint();say(l.length>1?`Added ${l.length} tasks`:`Added ${l[0]}`)}
 function addDate(x){const e=readDate(x);if(!e){say('Start with a date, like Jan 20 essay due',false);return false}keep(true);if($('#newDate'))$('#newDate').value='';if(!e.time)delete e.time;mutate(d=>d.events.push(e)).then(()=>{sel=e.date+'|'+e.title;paint()});say(`Added ${e.title}, ${nice(e.date)}`);return true}
@@ -580,17 +593,24 @@ const keepSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(settings))}catch
 $('#bar').onclick=e=>{if(e.target.closest('[data-b=undo]'))undo()};
 
 /* ---------- voice: hold space here, or Option J anywhere ---------- */
-let down=0,ears=false,sil=0,off=0;const caption=x=>{clearTimeout(gone8);$('#bar').innerHTML=`<div class="big">${esc(x)}</div>`},fade=x=>{caption(x);gone8=setTimeout(rest,2200+x.length*50)};
+let down=0,ears=false,sil=0,off=0;let byVoice=false;
+// your words, quietly beside the agent. only the end of a long sentence fits
+function ear(x=ears?'Listening. Tap space to stop':''){const e=$('#ear'),mid=place==='home',room=mid?(narrow?W-64:A.R*2.6):W/2-190,n=Math.max(12,room/7.6|0);e.textContent=x.length>n?'\u2026'+x.slice(-n).replace(/^\S*\s/,''):x;document.body.classList.toggle('talking',!!x);e.style.cssText=mid?`left:${agent||narrow?W/2:A.x}px;bottom:${agent||narrow?36:Math.max(36,H-A.y-A.R*1.42-20)}px;transform:translateX(-50%)`:''}
+const unsay=()=>{if(told){told='';form(false)}},caption=x=>{clearTimeout(gone8);$('#bar').innerHTML='';unsay();ear(x)};
+function reply(x){const n=place==='home'&&!agent?200:130;clearTimeout(gone8);$('#bar').innerHTML='';ear('');$('#said').textContent=x;told=x.length>n?x.slice(0,n).replace(/\s\S*$/,'')+'\u2026':x;form(true);gone8=setTimeout(rest,2800+told.length*55)}
+const obey=f=>{byVoice=true;let a;try{a=f()}finally{byVoice=false}if(a)reply(a);else if(!told)rest()};
+// questions it answers without its name, so ordinary talk in the room is still ignored
+const asks=q=>/^(?:what (?:time|day) is it|what(?:'s| is) (?:the (?:time|date|plan)|next|(?:my|the) schedule|on(?: my| the)? (?:list|schedule|today|tomorrow))|what (?:should|do) i (?:do|have|have to do|need to do)(?: today| tomorrow| now| next)?|good (?:morning|afternoon|evening)|brief me)$/.test(q)||/^(?:when(?:'s| is| are)|how (?:many days|long) (?:until|till|to)) /.test(q)&&dates().some(d=>toks(d.title).some(k=>k.length>2&&toks(q).includes(k)&&!/^(?:due|deadline|submit|game|application|challeng|class|open|start)$/.test(k)));
 const heardNames=()=>mac.postMessage({names:[...PK.map(k=>PL[k].name),'explode','lathe','turntable','STL',...things().map(q=>q.t),...watch.pages.map(p=>p.name),...(watch.names||[]),...data.areas.map(a=>a.name),...(st.builds||[]).map(b=>b.name),...((st.shop.run||st.shop.shut)?.rows||[]).map(x=>x.name)].join('\n')});
 // tap once and it keeps listening. it only acts on words it knows, so talking to someone else does nothing
-function hear(on){if(on&&!mac)return say('Voice works in the installed app',false);ears=on;talk='idle';clearTimeout(sil);clearTimeout(off);$('#ear').textContent=on?'Listening. Tap space to stop':'';mac?.postMessage({ears:on});if(on){notes();heardNames();rested()}else rest()}
+function hear(on){if(on&&!mac)return say('Voice works in the installed app',false);ears=on;talk='idle';V=[];clearTimeout(sil);clearTimeout(off);ear();mac?.postMessage({ears:on});if(on){notes();heardNames();rested()}else rest()}
 const rested=()=>{clearTimeout(off);off=setTimeout(()=>{hear(false);say('Stopped listening, nothing was said for 3 minutes',false)},18e4)};
-function heard(v){clearTimeout(sil);const x=v.trim();if(!x)return;mac?.postMessage({cut:1});const called=/^(?:hey |ok |okay )?(?:jarvis|today|computer)\b[,.]?\s+/i.exec(x),q=plainer(called?x.slice(called[0].length):x),f=order(q);if(f){active=Date.now();rested();const a=f();if(a)fade(a);else rest();return}if(called){rested();const a=answer(x.slice(called[0].length));if(a)fade(a);return}rest()}
+function heard(v){clearTimeout(sil);const x=v.trim();if(!x)return;mac?.postMessage({cut:1});const called=/^(?:hey |ok |okay )?(?:jarvis|today|computer)\b[,.]?\s+/i.exec(x),q=plainer(called?x.slice(called[0].length):x),f=order(q);unsay();if(f){active=Date.now();rested();return obey(f)}if(called){rested();return obey(()=>answer(x.slice(called[0].length)))}if(asks(q)){active=Date.now();rested();return obey(()=>answer(x))}rest()}
 window.talkDown=()=>{if(down)return;down=Date.now();shut(true);if(ears)return;talk='idle';notes();if(!mac)return;heardNames();mac.postMessage({listen:1})};
 window.talkUp=()=>{if(!down)return;const quick=Date.now()-down<300;down=0;if(quick)return hear(!ears);if(ears)return;if(!mac)return say('Voice works in the installed app',false);mac.postMessage({stop:1})};
-window.voice=(e,v)=>{if(e==='listening'){if(ears)return wake();if(!down)return mac.postMessage({stop:1});talk='listening';caption('Listening');wake()}if(e==='level'){lvl=Math.max(lvl,+v);wake()}
+window.voice=(e,v)=>{if(e==='listening'){if(ears)return wake();if(!down)return mac.postMessage({stop:1});talk='listening';caption('Listening');wake()}if(e==='level'){V=[...V,...v.split(';').map(q=>q.split(',').map(Number))].slice(-12);wake()}
  if(e==='partial'){if(ears){if(!v.trim())return;caption(v);clearTimeout(sil);sil=setTimeout(()=>heard(v),650)}else if(talk==='listening')caption(v)}
- if(e==='final'&&talk==='listening'){talk='idle';if(!v.trim())return say('I did not catch that',false);const f=order(plainer(v)),a=f?f():answer(v);if(a){caption(a);gone8=setTimeout(rest,4000+a.length*60)}else rest();wake()}
+ if(e==='final'&&talk==='listening'){talk='idle';if(!v.trim())return reply('I did not catch that');obey(order(plainer(v))||(()=>answer(v)));wake()}
  if(e==='ready'){if(ears){ears=false;hear(true)}else say('Ready. Tap space and talk',false)}if(e==='denied'){hear(false);say('Allow Microphone and Speech Recognition for Today in System Settings, Privacy & Security',false)}if(e==='broken'){hear(false);say('The microphone or speech recognition is not available right now',false)}};
 
 /* ---------- hands: thumb and finger together is a press, anywhere in the window ---------- */
