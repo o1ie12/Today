@@ -157,7 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var window: NSWindow!
     var hotKey: EventHotKeyRef?, talkKey: EventHotKeyRef?
     let voice = Voice()
-    var web: WKWebView? { window.contentView as? WKWebView }
+    var web: WKWebView? { window.contentView?.subviews.first as? WKWebView }
     func js(_ code: String, _ args: [String: Any] = [:]) { web?.callAsyncJavaScript(code, arguments: args, in: nil, in: .page, completionHandler: nil) }
 
     // Each view gets its own web view; they share one data store, and the page
@@ -192,11 +192,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         // Main window
         // A real title bar (same color as the page) so the window can be dragged around like any Mac app
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 720),
-                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
         window.title = "Today"
+        window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        window.backgroundColor = NSColor(red: 0xF6/255, green: 0xF1/255, blue: 0xE6/255, alpha: 1)
+        // An empty toolbar gives the taller title bar, so the window buttons sit inside the glass sidebar
+        // and the whole top strip (date and clock) drags the window
+        window.toolbar = NSToolbar(identifier: "main")
+        window.toolbarStyle = .unified
+        window.titlebarSeparatorStyle = .none
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 560, height: 560)
         window.delegate = self
@@ -211,9 +216,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     // Messages from the page: panel width, Dock visibility, open the window
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any] else { return }
-        // The dashboard reports its background color so the title bar matches (light or dark)
+        // The dashboard reports its background color so the glass matches (light or dark)
         if let hex = body["bg"] as? String, message.webView?.window === window, let c = color(hex) {
-            window.backgroundColor = c
             window.appearance = NSAppearance(named: c.brightnessComponent < 0.5 ? .darkAqua : .aqua)
         }
         if let w = body["panelWidth"] as? Double, message.webView?.window === popover {
@@ -380,8 +384,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         NSApp.activate(ignoringOtherApps: true)
         // A fresh page each time the window opens
         if web == nil {
-            let wv = makeWebView(size: window.contentLayoutRect.size, ctx: "dash", page: "dashboard.html")
-            window.contentView = wv
+            // The page is see-through and sits on macOS's own glass, which blurs whatever is behind the window
+            let glass = NSVisualEffectView(frame: NSRect(origin: .zero, size: window.frame.size))
+            glass.material = .underWindowBackground
+            glass.blendingMode = .behindWindow
+            glass.state = .active
+            window.contentView = glass
+            let wv = makeWebView(size: glass.bounds.size, ctx: "dash", page: "dashboard.html")
+            wv.setValue(false, forKey: "automaticallyAdjustsContentInsets")  // draw under the title bar too
+            wv.frame = glass.bounds
+            wv.autoresizingMask = [.width, .height]
+            glass.addSubview(wv)
             window.makeFirstResponder(wv)
         }
     }

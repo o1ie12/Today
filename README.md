@@ -71,11 +71,11 @@ Needs Xcode Command Line Tools (`xcode-select --install`).
 
 MIT: free to use, change and share.
 
-## Dashboard (4.0)
+## Dashboard (5.0)
 
-The app window has four places. The menu bar panel stays the quick task list, and both share the same tasks.
+The app window is made of macOS glass and has four places. The menu bar panel stays the quick task list, and both share the same tasks.
 
-- **Today:** your list, the one thing that matters this week, countdowns, and a ring that fills as you finish. Click a task to move it to tomorrow, rename it or delete it.
+- **Today:** the command center. Your next weeks run across the top as a line of lights with your countdowns as the peaks: hover a day to see what is on it, click to open it. Under it sit your tasks, dates, progress and notes. Click a task to move it to tomorrow, rename it or delete it.
 - **Scout:** the week, every deadline, and how far away each one is. It can read official pages once a day and flag a date that changed.
 - **Progress:** tasks done, goals, monthly numbers, areas and the Sunday review.
 - **Memory:** search the notes in your folder, and keep questions that need both sides argued.

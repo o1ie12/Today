@@ -25,7 +25,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>Today</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>4.0</string>
+  <key>CFBundleShortVersionString</key><string>5.0</string>
   <key>NSMicrophoneUsageDescription</key><string>Today listens only while you hold the key, and turns your words into text on this Mac.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Your words are recognised on this Mac and are not sent anywhere.</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
