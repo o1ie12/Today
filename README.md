@@ -81,7 +81,7 @@ The app window is made of macOS glass and opens on a welcome screen. The menu ba
 - **Progress:** tasks done, goals, monthly numbers, areas and the Sunday review.
 - **Memory:** search the notes in your folder, and bring a "should I" question to the Council, which argues both sides.
 
-The button at the bottom right (or **⌘,**) opens the settings: light or dark, colour, glass, the agent's shape, size, dots and spin, the greeting, and when a new day starts.
+The button at the bottom right (or **⌘,**) opens the settings: light or dark, six colours (graphite and black and white included), glass, sans or serif type, open or boxed panels, the agent's shape, size, dots and spin, the greeting, and when a new day starts. On the welcome screen, the red dots circling the agent are your open tasks and the dark ones are dates in the next 45 days. Click one to go to it.
 
 Press **⌘K** to find anything and **⌘Z** to undo. Hold **space** in the window, or **⌥J** anywhere, to talk. Speech is recognised on your Mac, and there is no AI inside the app.
 

@@ -26,6 +26,10 @@
   :root[data-theme=dark][data-accent=sage] { --acc:#93B88C; --tagbg:#34432F; --tag:#C9DFC3; }
   :root[data-theme=dark][data-accent=lavender] { --acc:#B4A2E0; --tagbg:#3A3450; --tag:#DCD2F5; }
   :root[data-theme=dark][data-accent=peach] { --acc:#F0A586; --tagbg:#4A3329; --tag:#F8D9C8; }
+  :root[data-accent=graphite] { --bg:#EDEDEF; --fg:#1D1D1F; --muted:#6E6E74; --line:#DCDCE0; --h0:#E0E0E4; --acc:#85858C; --tagbg:#DEDEE2; --tag:#2E2E32; }
+  :root[data-accent=mono] { --bg:#FAFAFA; --fg:#000; --muted:#6B6B6B; --line:#E4E4E4; --h0:#EDEDED; --acc:#3A3A3A; --tagbg:#E8E8E8; --tag:#000; }
+  :root[data-theme=dark][data-accent=graphite] { --bg:#1A1A1C; --fg:#F0F0F2; --muted:#95959C; --line:#303034; --h0:#2A2A2D; --acc:#A0A0A8; --tagbg:#3A3A3E; --tag:#EDEDF0; }
+  :root[data-theme=dark][data-accent=mono] { --bg:#000; --fg:#FFF; --muted:#8C8C8C; --line:#262626; --h0:#1C1C1C; --acc:#C8C8C8; --tagbg:#2A2A2A; --tag:#FFF; }
   * { box-sizing:border-box; }
   html, body { margin:0; background:var(--bg); color:var(--fg); }
   /* Still scrolls with the trackpad, just no visible scroll bar */
@@ -187,7 +191,7 @@
   <section id="settings" hidden>
     <button class="back" id="closeSettings">← back</button>
     <h2>accent</h2>
-    <div class="seg swatch" data-setting="accent"><button data-v="blue" style="--c:#5E9FB3" title="blue"></button><button data-v="sage" style="--c:#6E9468" title="sage"></button><button data-v="lavender" style="--c:#8B74C2" title="lavender"></button><button data-v="peach" style="--c:#E0835C" title="peach"></button></div>
+    <div class="seg swatch" data-setting="accent"><button data-v="blue" style="--c:#5E9FB3" title="blue"></button><button data-v="sage" style="--c:#6E9468" title="sage"></button><button data-v="lavender" style="--c:#8B74C2" title="lavender"></button><button data-v="peach" style="--c:#E0835C" title="peach"></button><button data-v="graphite" style="--c:#85858C" title="graphite"></button><button data-v="mono" style="--c:#1D1D1F" title="mono"></button></div>
     <h2>day starts at</h2>
     <div class="seg" data-setting="dayStart"><button data-v="0">midnight</button><button data-v="2">2 am</button><button data-v="4">4 am</button></div>
     <p>Working past midnight still counts as the same day until this time.</p>
@@ -222,7 +226,7 @@
 
     <h2>updates</h2>
     <ul class="changelog">
-      <li><b>6.0</b> · Dec 2026: the window opens on a welcome screen with an agent made of dots. Click it and it unfolds into your places. A glass bar at the bottom replaces the sidebar, the clock and day ring are back, and Council has its own table. Settings open on the right side of the window.</li>
+      <li><b>6.0</b> · Dec 2026: the window opens on a welcome screen with an agent made of dots. Click it and it unfolds into your places. A glass bar at the bottom replaces the sidebar, the clock and day ring are back, and Council has its own table. Settings open on the right side of the window. Graphite and black and white colours, plainer type and icons, and your tasks and dates circle the agent.</li>
       <li><b>5.0</b> · Dec 2026: the dashboard is one command center made of real macOS glass. Your next weeks run across the top as a line of lights, with your countdowns as the peaks. Tasks, dates, progress and notes sit together under it. The menu bar list is unchanged.</li>
       <li><b>4.0</b> · Dec 2026: the dashboard is now four places: Today, Scout, Progress and Memory. Moving lights draw your day, your dates and your progress. Search your notes, move a task to tomorrow, undo anything, press ⌘K to find anything, or hold space to talk. The menu bar list is unchanged.</li>
       <li><b>3.0</b> · Dec 2026: opening the app now shows a dashboard for the semester: this week, deadlines, areas, goals, monthly numbers and a Sunday review. The menu bar keeps the quick task list, and both share the same tasks.</li>
