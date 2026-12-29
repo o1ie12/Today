@@ -53,6 +53,13 @@ This removes the "downloaded from the internet" flag so macOS stops asking.
 
 If the folder `~/Downloads/claude` exists, Today writes `today_status.json` there (what's open, what's done, what's been waiting). It stays on your Mac. Suggestions from the dashboard files below join your list only when you click them.
 
+### Brief, applications, recall and plays
+
+- **Brief:** `today/brief.json` is `{"date":"YYYY-MM-DD","tasks":[{"id","title","mins","how","out","why","after","for"}]}`. `mins` is the expected time, `out` is what finished means, `after` ("16:00") is the earliest start, and `for` attaches the entry to a task that is already on the list instead of suggesting a new one. The day ends at `cutoff` ("22:30") in `today_dashboard.json`.
+- **Applications:** `apps` in `today_dashboard.json` is `[{"name","due","page","steps":[{"t","done","note","from","mins","out"}]}]`. `page` is the matching name in `watch.json`. `done` is a date or false.
+- **Recall:** `today/recall.json` is `{"topics":[{"id","subject","title","mins","ask","list":[...]}]}`. Scores are kept in `state.json`.
+- **Plays:** drawn in the app and kept in `state.json`.
+
 ## Web version
 
 Open `index.html` in any browser, or use https://o1ie12.github.io/Today/. In Safari, **File → Add to Dock** installs it like an app. The web version keeps its own list, separate from the Mac app.

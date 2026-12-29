@@ -53,7 +53,7 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
         let file: URL
         switch path {
         case "/data/dashboard.json": file = statusDir.appendingPathComponent("today_dashboard.json")
-        case "/data/brief.json", "/data/watch.json", "/data/council.json", "/data/board.json", "/data/state.json":
+        case "/data/brief.json", "/data/watch.json", "/data/council.json", "/data/board.json", "/data/recall.json", "/data/state.json":
             file = moreDir.appendingPathComponent(String(path.dropFirst(6)))
         case _ where path.hasPrefix("/data/media/"): file = mediaDir.appendingPathComponent(safe((path as NSString).lastPathComponent))
         default: file = root.appendingPathComponent(path)

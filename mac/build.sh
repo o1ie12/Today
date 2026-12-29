@@ -6,7 +6,7 @@ APP="build/Today.app"
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web"
 
 nice -n 19 swiftc -O -target arm64-apple-macos13.0 main.swift voice.swift hands.swift brain.swift mouth.swift -o "$APP/Contents/MacOS/Today"
-cp ../index.html ../dashboard.html ../workshop.js ../solid.js ../pad.js ../icon.svg ../icon-512.png "$APP/Contents/Resources/web/"
+cp ../index.html ../dashboard.html ../workshop.js ../solid.js ../pad.js ../bench.js ../icon.svg ../icon-512.png "$APP/Contents/Resources/web/"
 
 # App icon from icon-512.png
 ICONSET=build/AppIcon.iconset && mkdir -p $ICONSET
@@ -25,7 +25,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>Today</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>9.1</string>
+  <key>CFBundleShortVersionString</key><string>10.0</string>
   <key>NSMicrophoneUsageDescription</key><string>Today listens while you hold the key, or until you tap again, and turns your words into text on this Mac.</string>
   <key>NSCameraUsageDescription</key><string>Only if you turn on hand control. Pictures are read on this Mac and never saved or sent.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Your words are recognised on this Mac and are not sent anywhere.</string>
