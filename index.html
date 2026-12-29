@@ -226,6 +226,7 @@
 
     <h2>updates</h2>
     <ul class="changelog">
+      <li><b>11.0</b> · Dec 2026: The shop has its own place: every sale, every bread, all the money, what it needs next, and a line to write down sales and costs. It reads the site once a week, on Monday night.</li>
       <li><b>10.1</b> · Dec 2026: Adding a task is now a plain line instead of a box.</li>
       <li><b>10.0</b> · Dec 2026: Click the sentence on the home screen for a brief of your day: what to do, how long, and what finished means. Scout tracks applications step by step. Progress shows task trends. Build has a recall test and a play board.</li>
       <li><b>9.1</b> · Dec 2026: Delete build and Delete all 3D buttons in Build.</li>
@@ -266,7 +267,7 @@
   let settings = { font:'m', menubar:'full', dock:'on', count:'on', accent:'blue', dayStart:'4' };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY))); } catch {}
   let sideOpen = false;
-  const PANEL_W = 340, SIDE_W = 300, VERSION = '10.1';
+  const PANEL_W = 340, SIDE_W = 300, VERSION = '11.0';
   // Task: { id, text, done, doneOn: 'YYYY-MM-DD' | null, addedOn: 'YYYY-MM-DD' }
   let todos = [], selected = null;
   try { todos = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
