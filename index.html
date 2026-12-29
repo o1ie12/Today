@@ -226,6 +226,7 @@
 
     <h2>updates</h2>
     <ul class="changelog">
+      <li><b>9.0</b> · Dec 2026: Build has two sides. In 3D, parts slide on a true floor, with handles, exact sizes, a snap grid, holes that cut, lining up, flipping, repeating, solid text and 3D files. The whiteboard is for writing, on its own or on top of a worksheet. Show Claude saves a picture of either. Hands can push and pull parts near and far.</li>
       <li><b>8.2</b> · Dec 2026: Hands hold pieces steady instead of sending them far away, and a small camera view shows where your hands are. Any mouse wheel zooms in Build.</li>
       <li><b>8.1</b> · Dec 2026: Move around in Build like in a CAD program: right drag to turn, shift and right drag to slide, wheel to zoom where you point. Hand control has its own button.</li>
       <li><b>8.0</b> · Dec 2026: Build has real, solid pieces that stack, and your own hands appear on the board in dots to pick them up or pull a build apart. Talk with ⌥J only, no more space bar, and your earbuds keep their sound. Answers can be spoken.</li>
@@ -262,7 +263,7 @@
   let settings = { font:'m', menubar:'full', dock:'on', count:'on', accent:'blue', dayStart:'4' };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY))); } catch {}
   let sideOpen = false;
-  const PANEL_W = 340, SIDE_W = 300, VERSION = '8.2';
+  const PANEL_W = 340, SIDE_W = 300, VERSION = '9.0';
   // Task: { id, text, done, doneOn: 'YYYY-MM-DD' | null, addedOn: 'YYYY-MM-DD' }
   let todos = [], selected = null;
   try { todos = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}

@@ -71,7 +71,7 @@ Needs Xcode Command Line Tools (`xcode-select --install`).
 
 MIT: free to use, change and share.
 
-## Dashboard (7.2)
+## Dashboard (9.0)
 
 The app window is made of macOS glass and opens on a welcome screen. The menu bar panel stays the quick task list, and both share the same tasks.
 
@@ -95,13 +95,25 @@ Press **⌥J** in any app and it keeps listening until you press it again, or ho
 
 It can answer out loud too: run `./mac/voice.sh` once to get the open source Kokoro voice (about 200 MB, runs on your Mac). Say "stop talking" or "talk to me", or choose in settings. Small confirmations stay on screen.
 
+### Build in 3D
+
+Drag slides a part along the floor and the spot you took hold of stays under the pointer. Shift and drag goes straight up and down, Option and drag leaves a copy behind, Shift and click chooses more than one. Handles on a chosen part change its size, height and angle, or type the numbers under the board. Snap moves in steps of 1, 5 or 10 mm, or not at all. Gravity is off until you turn it on.
+
+Press H to turn a part into a hole, put it through another part and press Cmd G to cut. Cmd G with no hole joins, Shift Cmd G takes a joined or cut part back to its pieces. Cmd D copies, and pressed again after a move it repeats the same step. L lines parts up, M flips, D drops to the floor, F fits the view, Cmd L locks. STL and OBJ files can be dropped on the board.
+
+### Whiteboard
+
+Every build has a whiteboard. Pen, red pen, highlighter, eraser, text and move, on a grid, lines or plain paper. Drop, paste or choose a picture or a PDF and write on top of it. Hold Shift for a straight line, right drag slides, the wheel zooms.
+
+**Show Claude** saves what is on the board, 3D or whiteboard, to `today/shot.png`. Claude Code can then read it and write notes back through `today/board.json`: `{"id": "new each time", "page": "name of the build", "notes": [{"text": "Check this line", "at": [x, y]}]}`. A place in the picture is turned into a place on the board with `x / scale + shot.x`, using `shot` in `today/state.json`.
+
 ### Your hands
 
-Click "Use my hands" in Build, or say it, and the camera follows them. Each one is drawn on the page in dots. Pinch to press or pick up a piece, pinch with both to turn and zoom, or open both hands and pull them apart to take the build to pieces. A piece you hold stays as far away as it was, so up is up. Rest it over another piece and let go to put it on top. A small live picture in the corner shows what the camera sees; it is never kept or sent.
+"Use my hands" turns on the camera. Pinch to grab. Left, right, up and down follow your hand, pushing your hand towards the screen sends a part away from you, and pulling it back brings it closer. On the whiteboard a pinch writes. Two pinches zoom, two open hands pulled apart take a build apart. Pictures from the camera stay on the Mac.
 
 ### Designs from a file
 
-Save `today/board.json` and it lands on the board a moment later: `{"id": "new each time", "name": "Crane", "pieces": [{"shape": "box", "size": [w, h, d], "at": [x, y, z], "turn": 45, "tip": 0, "hole": 20, "red": true, "name": "Arm"}]}`. Everything is in mm. `y` is how high the underside sits; leave it null to drop the piece onto whatever is below. Pieces move as one until you say "ungroup"; `"loose": true` keeps one separate.
+Save `today/board.json` and it lands on the board a moment later: `{"id": "new each time", "name": "Crane", "pieces": [{"shape": "box", "size": [w, h, d], "at": [x, y, z], "turn": 45, "tip": 0, "hole": 20, "red": true, "name": "Arm"}]}`. Everything is in mm. `y` is how high the underside sits; leave it null to drop the piece onto whatever is below. Pieces move as one until you say "ungroup"; `"loose": true` keeps one separate. A piece can also be a 3D file: `"model": "part.stl"` in place of `shape`, with the file in `today/media`. Add `"loose": true` to keep pieces separate. The file may hold a list of designs, and each becomes its own build.
 
 - **Moving around:** "open up", "go to Scout", "show me SAT practice", "what's first", "done", "next", "go back", "scroll down", "look ahead two weeks", "dark mode", "undo", "stop listening"
 - **In Build:** "add a ring", "lift it", "make it round", "make it 200 millimeters tall", "make it red", "take it apart", "put it back", "scan it", "launch it", "turn it left", "zoom in", "write hello", "call it moon rocket", "3D print it"
@@ -115,6 +127,8 @@ Everything is plain JSON in `~/Downloads/claude`, so you (or Claude) can edit it
 
 | File | What it holds |
 |---|---|
+| `today/media` | Models and pictures used in Build |
+| `today/shot.png` | What Show Claude saved last |
 | `today_dashboard.json` | Your name for the greeting, events, countdowns, weekly blocks, areas, goals, numbers, reviews |
 | `today/brief.json` | Suggested tasks and notes for one date |
 | `today/watch.json` | Pages to check once a day, an optional shop to count, names for notes |

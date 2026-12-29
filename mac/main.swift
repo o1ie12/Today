@@ -5,6 +5,7 @@
 // The folder "today" next to it holds what Claude leaves for the app (brief, watch, council) and state.json, which the app writes.
 import Cocoa
 import WebKit
+import PDFKit
 import Carbon.HIToolbox
 import ServiceManagement
 import UniformTypeIdentifiers
@@ -21,6 +22,12 @@ var statusDir: URL {
 let disk = DispatchQueue(label: "today.files")
 
 var moreDir: URL { statusDir.appendingPathComponent("today") }
+// Models and pictures used in Build
+var mediaDir: URL { moreDir.appendingPathComponent("media") }
+func safe(_ name: String) -> String {
+    let ok = String(name.unicodeScalars.filter { CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.").contains($0) }.map(Character.init))
+    return ok.isEmpty || ok.hasPrefix(".") ? "none" : ok
+}
 
 // Every .md note in the folder, for searching. Read-only, and it stays on this Mac.
 func notes() -> Data {
@@ -48,6 +55,7 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
         case "/data/dashboard.json": file = statusDir.appendingPathComponent("today_dashboard.json")
         case "/data/brief.json", "/data/watch.json", "/data/council.json", "/data/board.json", "/data/state.json":
             file = moreDir.appendingPathComponent(String(path.dropFirst(6)))
+        case _ where path.hasPrefix("/data/media/"): file = mediaDir.appendingPathComponent(safe((path as NSString).lastPathComponent))
         default: file = root.appendingPathComponent(path)
         }
         guard path.hasPrefix("/data/") else { return reply(task, try? Data(contentsOf: file), file.pathExtension) }
@@ -62,7 +70,7 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
             }
             DispatchQueue.main.async {
                 guard self.waiting.remove(id) != nil else { return }
-                self.reply(task, data, "json", status)
+                self.reply(task, data, path.hasPrefix("/data/media/") ? file.pathExtension : "json", status)
             }
         }
     }
@@ -277,6 +285,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if let t = body["aloud"] as? String { t.isEmpty ? mouth.hush() : mouth.say(t) }
         if body["cut"] != nil { voice.cut() }
         if let on = body["hands"] as? Bool { hands.set(on) }
+        if let n = body["media"] as? String, let b = body["b64"] as? String, let d = Data(base64Encoded: b) { keep(d, mediaDir.appendingPathComponent(safe(n))) }
+        if let b = body["shot"] as? String, let d = Data(base64Encoded: b) { keep(d, moreDir.appendingPathComponent("shot.png")) }
+        if let b = body["pdf"] as? String, let d = Data(base64Encoded: b) { pages(d) }
         if body["haptic"] != nil { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
         // Tasks left, shown next to the menu bar icon (0 hides it)
         if let n = body["count"] as? Int {
@@ -319,6 +330,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 try json.write(to: file, atomically: true, encoding: .utf8)
             } catch { DispatchQueue.main.async { self.alert("Couldn't save \(file.lastPathComponent)", error.localizedDescription) } }
         }
+    }
+
+    func keep(_ data: Data, _ file: URL) {
+        disk.async {
+            do {
+                try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try data.write(to: file, options: .atomic)
+            } catch { DispatchQueue.main.async { self.alert("Couldn't save \(file.lastPathComponent)", error.localizedDescription) } }
+        }
+    }
+
+    // A worksheet becomes one picture per page, so it can be written on
+    func pages(_ data: Data) {
+        disk.async {
+            var out: [[String: Any]] = []
+            if let doc = PDFDocument(data: data) {
+                let id = String(Int(Date().timeIntervalSince1970), radix: 36)
+                try? FileManager.default.createDirectory(at: mediaDir, withIntermediateDirectories: true)
+                for i in 0..<min(12, doc.pageCount) {
+                    guard let page = doc.page(at: i) else { continue }
+                    let box = page.bounds(for: .cropBox), turned = page.rotation % 180 != 0
+                    let w = turned ? box.height : box.width, h = turned ? box.width : box.height
+                    guard w > 0, h > 0 else { continue }
+                    let k = 1600 / max(w, h), W = Int(w * k), H = Int(h * k)
+                    guard let g = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { continue }
+                    g.setFillColor(.white)
+                    g.fill(CGRect(x: 0, y: 0, width: W, height: H))
+                    g.scaleBy(x: k, y: k)
+                    page.draw(with: .cropBox, to: g)
+                    guard let img = g.makeImage(), let png = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) else { continue }
+                    let name = "page-\(id)-\(i + 1).png"
+                    if (try? png.write(to: mediaDir.appendingPathComponent(name), options: .atomic)) != nil { out.append(["src": name, "w": W, "h": H]) }
+                }
+            }
+            let json = (try? JSONSerialization.data(withJSONObject: out)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+            DispatchQueue.main.async { self.js("pdfDone(j)", ["j": json]) }
+        }
+    }
+
+    // "3D file" and "Picture or PDF" in Build
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        completionHandler(panel.runModal() == .OK ? panel.urls : nil)
     }
 
     // Reads a page listed in today/watch.json. Nothing about you is sent, only the request for the page.
