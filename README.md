@@ -146,7 +146,7 @@ Everything is plain JSON in `~/Downloads/claude`, so you (or Claude) can edit it
 ## The suit (13.0)
 `suit.js` holds the agent's cubes, the arm and the galaxy behind 3D. Hands on:
 - **Bracelet**: show a hand and the agent flies over to that wrist.
-- **Shield**: make a fist, then snap it open. Close the hand to put it away. "Throw things at me" tests it.
+- **Sword**: make a fist, then snap it open, and the sword hangs in the air. Close your hand round the hilt to hold it, open your hand to let go. A quick swing cuts a part in two along the swing, and both halves stay real solids. Left alone for 8 seconds it goes away. "Throw things at me" sends blocks to cut.
 - **Rope**: flick the hand at the wrist towards a part. Move to swing it, flick again to let go.
 - **Arm**: "stick it on my arm" (or Wear it) with a part chosen, or let go of it over the other arm. "Make it shoot", "make it punch", "make it blow". Point to use it. "Take it off".
 - **Freeze**: hold one open palm still while something is moving. Drop the hand to go on.
