@@ -58,7 +58,7 @@ If the folder `~/Downloads/claude` exists, Today writes `today_status.json` ther
 - **Brief:** `today/brief.json` is `{"date":"YYYY-MM-DD","tasks":[{"id","title","mins","how","out","why","after","for"}]}`. `mins` is the expected time, `out` is what finished means, `after` ("16:00") is the earliest start, and `for` attaches the entry to a task that is already on the list instead of suggesting a new one. The day ends at `cutoff` ("22:30") in `today_dashboard.json`.
 - **Applications:** `apps` in `today_dashboard.json` is `[{"name","due","page","steps":[{"t","done","note","from","mins","out"}]}]`. `page` is the matching name in `watch.json`. `done` is a date or false.
 - **Recall:** `today/recall.json` is `{"topics":[{"id","subject","title","mins","ask","list":[...]}]}`. Scores are kept in `state.json`.
-- **Shop:** `shop` in `watch.json` is `{"name","url"}`. Every sale is read from the site once a week, Monday at 10:05 PM or the next time the app opens after that. `bakery` in `today_dashboard.json` is `{"counted":{"money","through"},"log":[{"date","text","kind","money","n"}],"tests":[{"name","from","to","watch"}]}`. `kind` is sale, cost, me or note. `counted` is a total counted by hand up to a date, and it includes site sales up to then.
+- **Shop:** `shop` in `watch.json` is `{"name","url"}`. Every sale is read from the site once a week, Monday at 10:05 PM or the next time the app opens after that. `bakery` in `today_dashboard.json` is `{"log":[{"date","text","kind","money","n"}],"tests":[{"name","from","to","watch"}]}`. `kind` is sale, cost, me or note. Sales totals come only from the site; the log never changes them, and only its costs are added up.
 - **Plays:** drawn in the app and kept in `state.json`.
 
 ## Web version
