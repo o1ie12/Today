@@ -25,11 +25,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>Today</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>13.1</string>
+  <key>CFBundleShortVersionString</key><string>13.2</string>
   <key>NSMicrophoneUsageDescription</key><string>Today listens while you hold the key, or until you tap again, and turns your words into text on this Mac.</string>
   <key>NSCameraUsageDescription</key><string>Only if you turn on hand control. Pictures are read on this Mac and never saved or sent.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Your words are recognised on this Mac and are not sent anywhere.</string>
-  <key>LSMinimumSystemVersion</key><string>13.1</string>
+  <key>LSMinimumSystemVersion</key><string>13.2</string>
 </dict></plist>
 PLIST
 

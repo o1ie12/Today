@@ -24,15 +24,14 @@ function sword(i){const b=blade,U=b.l;let t,s,z=0,c,v,wave=Math.exp(-(((now*.9)%
  else if(i<1150){const f=(i-1000)/149;t=.45+f*(LONG+.03);s=-HALF-.03;z=.06;c=.045+.02*wave;v=1.3}
  else if(i<1240){const f=(i-1150)/89;t=.55+f*LONG*.76;s=0;z=.17;c=.042+.045*wave;v=2;if((f*8)%1<.12)c=0}
  else if(i<1380){const g=i-1240,q=g%2?1:-1,m=(g/6|0)/23,row=(g/2|0)%3-1;t=.36+Math.pow(m,1.7)*(q>0?.95:.5)+row*.07*(1-m*.8);s=q*(.1+m*(q>0?.62:.5));z=.05;c=.105*(1-m*.62);v=row<0?1.3:row?-.25:-.6}
- else if(i<1450){const f=(i-1380)/69;t=.3-f*1.2;s=Math.cos(i*.9)*.075;z=Math.sin(i*.9)*.075;c=.08;v=shut?.near&&!shut.grip?1.3:i%7<3?-.55:-.1}
+ else if(i<1450){const f=(i-1380)/69;t=.3-f*1.2;s=Math.cos(i*.9)*.075;z=Math.sin(i*.9)*.075;c=.08;v=i%7<3?-.55:-.1}
  else if(i<1468){const g=(i-1450)/18*TAU*2,r=i%2?.12:.06;t=-1.02+Math.cos(g)*r*1.3;s=Math.sin(g)*r;c=.07;v=.95}
  else if(i<1500){const g=i-1468,q=g>>3,m=(g%8)/7;t=1.5+q*.92+m*.62;s=HALF+.13+.035*Math.sin(now*2.6+q*1.7)-m*.05;z=.04;c=.075*(1-Math.abs(m-.4)*1.2);v=1.3}
  else{t=.4;s=0;c=0;v=0}
  const S_=s*.96,Z=z+s*.28;Q[0]=b.p[0]+b.d[0]*t*U*b.k-b.d[1]*S_*U;Q[1]=b.p[1]+b.d[1]*t*U*b.k+b.d[0]*S_*U;Q[2]=900+Z*U;Q[3]=c*U;Q[4]=v}
-// where the blade is. nobody holding it: it hangs in the air, point up. a hand closed round the hilt: it goes where the hand goes
+// where the blade is: in the closed hand. if the camera loses the hand for a moment it waits where it was
 let blade=null,been=[];
-const heart=J=>[(J[5][0]+J[17][0]+J[0][0])/3,(J[5][1]+J[17][1]+J[0][1])/3],hilt=()=>blade?[blade.p[0]-blade.d[0]*.3*blade.l,blade.p[1]-blade.d[1]*.3*blade.l]:shut.p;
-const nigh_=J=>{const c=heart(J),h=hilt();return Math.hypot(c[0]-h[0],c[1]-h[1])<1.35*Math.max(shut.l,Math.hypot(J[9][0]-J[0][0],J[9][1]-J[0][1]))};
+const heart=J=>[(J[5][0]+J[17][0]+J[0][0])/3,(J[5][1]+J[17][1]+J[0][1])/3];
 function wield(dt){const w=shut,q=w.grip!==null&&hands_.find(q=>q.id===w.grip);if(!blade)blade={p:[w.p[0]-.04*w.l,w.p[1]-.3*w.l],d:[-.12,-.993],l:w.l,k:1};let {p,d,l}=blade,to,e;
  if(q){const J=q.J,u=Math.max(34,Math.hypot(J[9][0]-J[0][0],J[9][1]-J[0][1])),x=(J[9][0]-J[0][0]+J[5][0]-J[17][0])/u,y=(J[9][1]-J[0][1]+J[5][1]-J[17][1])/u,m=Math.hypot(x,y)||1,c=heart(J);w.g=still?1:Math.min(1,w.g+dt/.14);l+=(u-l)*(1-Math.exp(-dt*12));to=[x/m,y/m];e=1-Math.exp(-dt*(w.g<1?16:30));d=d.map((v,i)=>v+(to[i]-v)*e);const n_=Math.hypot(...d)||1;d=d.map(v=>v/n_);const h=c.map((v,i)=>v+d[i]*.3*l),k=w.g<1?1-Math.exp(-dt*26):1,o=p;p=p.map((v,i)=>v+(h[i]-v)*k);w.v=p.map((v,i)=>w.v[i]*.6+(v-o[i])/Math.max(dt,.004)*.4)}
  else{w.g=still?0:Math.max(0,w.g-dt/.14);e=1-Math.exp(-dt*5);const a=now*.7;to=[-.12+.03*Math.sin(a),-.99];d=d.map((v,i)=>v+(to[i]-v)*e);if(Math.hypot(...d)<.2)d=[d[0]+.3,d[1]];const n_=Math.hypot(...d)||1;d=d.map(v=>v/n_);w.v=w.v.map(v=>lim(v,-900,900)*Math.exp(-dt*5));p=p.map((v,i)=>v+w.v[i]*dt);p[1]+=Math.cos(now*1.7)*.12;const safe=[lim(p[0],l,W-l),lim(p[1],H*.45,H-l*1.15)];p=p.map((v,i)=>v+(safe[i]-v)*e)}
@@ -61,12 +60,12 @@ function swarm(dt){if(shut&&now-shut.seen>8)shut=null;const a=lead(),want=fig?'f
  const talk_=lim(lvl*1.6+(told?.25:0)+(busy?.5:0),0,1);ang+=dt*(1.3+talk_*9);figs+=dt*.7;if(shut&&form==='sword')wield(dt);else{blade=null;been=[];met.clear()}
  if(!a&&!fig&&form!=='ball'&&form!=='sword'||form==='sword'&&!blade)return;
  for(let i=0;i<M;i++){const j=i*4;if(form==='ball')ball(i);else if(form==='fig')thing_(i);else if(form==='sword')sword(i);else if(form==='rope')whip(i,a);else bracelet(i,a);
-  const k=still?1:lim((now-at-((i/M)*.8+SEED[i]*.2)*LATE)/LEN,0,1),e=ease(k);let x=Q[0],y=Q[1],z=Q[2],s=Q[3],v=Q[4],r=0,r2=0,r3=0;
+  const k=still?1:lim(((now-at)*(form==='sword'?2:1)-((i/M)*.8+SEED[i]*.2)*LATE)/LEN,0,1),e=ease(k);let x=Q[0],y=Q[1],z=Q[2],s=Q[3],v=Q[4],r=0,r2=0,r3=0;
   if(k<1){const dx=x-S0[j],dy=y-S0[j+1],d=Math.hypot(dx,dy)||1,h=Math.sin(Math.PI*k),g=i/M*TAU*3+k*7,w=(18+Math.min(90,d*.2))*h*(.55+SEED[i]*.6);x=S0[j]+dx*e-dy/d*Math.cos(g)*w;y=S0[j+1]+dy*e+dx/d*Math.cos(g)*w;z=S0[j+2]+(z-S0[j+2])*e+Math.sin(g)*w*1.4;const s1=Math.max(s,S0[j+3],2.6)*1.35;s=(S0[j+3]+(s-S0[j+3])*e)*(1-h)+(s||S0[j+3]?s1:0)*h;r=(1-e)*(5+SEED[i]*6)*(h>0?1:0);r2=r*.7;v=Math.max(v>1.5&&k<.8?1:v,.35+.6*Math.abs(Math.sin(g)))}
   else if(form==='bracelet'){r=ang;r2=.4}
   if(form==='sword'){r+=-.5*e;r2+=-.22*e;r3=Math.atan2(blade.d[1],blade.d[0])*e}
   P[j]=x;P[j+1]=y;P[j+2]=z;P[j+3]=s;cube(x,y,z,s,v,r,r2,r3)}
- if(form==='sword'&&now-at>.5&&shut?.g===1&&shut.grip!==null){trail();cutting(dt)}}
+ if(form==='sword'&&now-at>.4&&shut?.g===1&&shut.grip!==null){trail();cutting(dt)}}
 
 /* ---------- your arm ---------- */
 let shut=null,rope=null,pts_=null,hold=null,lastArm=0,held=false;
@@ -105,9 +104,9 @@ function shots(){for(const q of WS.flying()){const p=WS.see(q.o),f=1100/(1100-Ma
 /* ---------- things thrown at you ---------- */
 let inc=null,thud=0;const nigh=(a,x,y)=>{const p=on_(a,0),q=on_(a,1),dx=q[0]-p[0],dy=q[1]-p[1],f=lim(((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-p[0]-dx*f,y-p[1]-dy*f)};
 const throwing=()=>!!inc;
-function throw_(on=!inc){if(on&&place!=='build')return'Open Build first';inc=on?{next:now+.8,L:[],n:0,ok:0}:null;wake();if(place==='build')setTimeout(()=>panel(true));return on?'Make a fist, then snap it open. Grab the sword by the hilt':'Stopped'}
+function throw_(on=!inc){if(on&&place!=='build')return'Open Build first';inc=on?{next:now+.8,L:[],n:0,ok:0}:null;wake();if(place==='build')setTimeout(()=>panel(true));return on?'Open your hand, then close it to draw the sword':'Stopped'}
 function incoming(dt){if(!inc)return;if(!board()){inc=null;return}if(WS.froze())dt=0;else if(now>inc.next&&inc.n<24){inc.n++;inc.next=now+lim(1.25-inc.n*.025,.6,2);const x=(rnd()-.5)*W*.42,y=(rnd()-.45)*H*.4;inc.L.push({p:[(rnd()-.5)*W*2.2,-H*.4+(rnd()-.5)*H*.6,-3400],g:[x,y,760],t:0,d:1.35,r:20+rnd()*14,a:rnd()*9})}
- const a=form==='sword'&&blade&&shut?.g===1&&now-at>.5?blade:null;inc.L=inc.L.filter(q=>{if(q.v){q.v[1]+=1500*dt;for(let i=0;i<3;i++)q.p[i]+=q.v[i]*dt;q.t+=dt}else{q.t+=dt;const k=q.t/q.d;q.c=[0,1,2].map(i=>q.p[i]+(q.g[i]-q.p[i])*k);q.c[1]-=Math.sin(Math.PI*Math.min(1,k))*160}const c=q.v?q.p:q.c,f=1100/(1100-Math.min(c[2],860)),x=W/2+c[0]*f,y=H*.5+c[1]*f;
+ const a=form==='sword'&&blade&&shut?.g===1&&now-at>.4?blade:null;inc.L=inc.L.filter(q=>{if(q.v){q.v[1]+=1500*dt;for(let i=0;i<3;i++)q.p[i]+=q.v[i]*dt;q.t+=dt}else{q.t+=dt;const k=q.t/q.d;q.c=[0,1,2].map(i=>q.p[i]+(q.g[i]-q.p[i])*k);q.c[1]-=Math.sin(Math.PI*Math.min(1,k))*160}const c=q.v?q.p:q.c,f=1100/(1100-Math.min(c[2],860)),x=W/2+c[0]*f,y=H*.5+c[1]*f;
   if(!q.v&&c[2]>60){if(a&&nigh(a,x,y)<q.r*f*1.05+a.l*.25){q.p=[...c];q.t0=q.t;q.cut=[-a.d[1],a.d[0]];q.v=[(rnd()-.5)*260,-300-rnd()*160,-260];spark([x,y],a.d,q.r*f*1.6);inc.ok++;buzz()}else if(c[2]>700){thud=now;return false}}
   if(q.v&&(q.t>4||c[2]<-4200))return false;const s=q.r*f;for(let i=0;i<64;i++){const X=(i%4)/3-.5,Y=(i/4%4|0)/3-.5,Z_=(i/16|0)/3-.5;if(Math.max(Math.abs(X),Math.abs(Y),Math.abs(Z_))<.4)continue;const w=turn3([X*s*1.8,Y*s*1.8,Z_*s*1.8],q.a+q.t*3,q.t*2);if(q.cut){const g=w[0]*q.cut[0]+w[1]*q.cut[1]>0?1:-1,k=(q.t-q.t0)*230*f+3;w[0]+=q.cut[0]*g*k;w[1]+=q.cut[1]*g*k}cube(x+w[0],y+w[1],Math.min(980,c[2]+w[2]),s*.5,lim(.45+w[2]/s*.4,.15,1),q.a+q.t*3,q.t*2)}return true});
  if(inc.n>=24&&!inc.L.length){const k=inc.ok;inc=null;setTimeout(()=>panel(true));say(`Cut ${k} of 24`,false)}}
@@ -115,16 +114,16 @@ function incoming(dt){if(!inc)return;if(!board()){inc=null;return}if(WS.froze())
 /* ---------- reading your hands. called for every look the camera takes ---------- */
 const out=(j,t,p)=>{const d=k=>Math.hypot((j[k*2]-j[0])*4/3,j[k*2+1]-j[1]);return j[t*2]>=0&&j[p*2]>=0&&d(t)>d(p)*1.2};
 let palm_=null;
-const call=h=>{const q=hands_.find(q=>q.id===h.id);if(!q)return;const J=q.J;shut={p:heart(J),l:Math.max(34,Math.hypot(J[9][0]-J[0][0],J[9][1]-J[0][1])),grip:null,g:0,v:[0,0],open:0,shutting:0,near:false,seen:now}};
-function read(L){const T_=performance.now()/1000;if(shut){shut.near=false;if(shut.grip!==null&&!L.some(h=>h.id===shut.grip&&!h.miss)&&now-shut.seen>.6)shut.grip=null}if(rope&&!L.some(h=>h.id===rope.id&&!h.miss)&&T_-rope.seen>.5)loose();
+const call=h=>{const q=hands_.find(q=>q.id===h.id);if(!q)return;const J=q.J;shut={p:heart(J),l:Math.max(34,Math.hypot(J[9][0]-J[0][0],J[9][1]-J[0][1])),grip:h.id,g:0,v:[0,0],open:0,seen:now};if(rope)loose();buzz()};
+function read(L){const T_=performance.now()/1000;if(shut&&!L.some(h=>h.id===shut.grip&&!h.miss)){const h=L.find(h=>!h.miss&&h.f<=1);if(h)shut.grip=h.id;else if(now-shut.seen>1)shut=null}if(rope&&!L.some(h=>h.id===rope.id&&!h.miss)&&T_-rope.seen>.5)loose();
  for(const h of L){if(h.miss||h.j?.length!==42)continue;h.id??=Math.random();const j=h.j,l=Math.hypot((j[18]-j[0])*4/3,j[19]-j[1])||.01,s=palm(j)||l,q=hands_.find(q=>q.id===h.id);
   // the forearm, in lengths of the palm. when the elbow is out of the picture it goes on straight behind the hand
   let v=h.e?[(h.e[0]-j[0])*4/3/l,(h.e[1]-j[1])/l]:[-(j[18]-j[0])*4/3/l*2.5,-(j[19]-j[1])/l*2.5];h.av=h.av?h.av.map((o,i)=>o+(v[i]-o)*(h.e?.3:.16)):v;
   if(q){const d=lim((((j[10]-j[0])*4/3)*(j[35]-j[1])-(j[11]-j[1])*((j[34]-j[0])*4/3))/(l*l*.62),-1,1),r=Math.acos(d);q.roll=q.roll===undefined?r:q.roll+(r-q.roll)*.3}
-  const g=h.g??={fist:0,fistAt:-9,log:[],flick:-9};if(h.f===0){if(++g.fist>=4)g.fistAt=T_}else g.fist=0;if(WS.grip()?.kept)g.fistAt=-9;
-  // a fist snapped open calls the sword. it hangs there until a hand closes round the hilt, and an open hand lets go of it
-  if(!shut&&h.f>=4&&T_-g.fistAt<.38&&!h.on&&place!=='home'){g.fistAt=-9;if(rope)loose();call(h)}
-  if(shut){const q=hands_.find(q=>q.id===h.id),by=q&&!h.miss&&nigh_(q.J);if(shut.grip===h.id){if(!h.miss)shut.seen=now;if(h.f>=3&&!h.miss){if(++shut.open>=4)shut.grip=null}else shut.open=0}else if(by&&shut.grip===null){shut.near=true;shut.seen=now;if(h.f<=1){if(++shut.shutting>=2){shut.grip=h.id;shut.open=shut.shutting=0;buzz()}}else shut.shutting=0}}
+  const g=h.g??={fist:0,log:[],flick:-9};g.fist=h.f===0?g.fist+1:0;g.wide=h.f>=4?(g.wide||0)+1:0;if(g.wide>=3)g.openAt=T_;
+  // open hand, then a closed fist: the sword is in it. a pinch keeps the other fingers out, so it still picks parts up. opening the hand puts the sword away
+  if(!shut&&g.fist===3&&T_-(g.openAt??-9)<.6&&place!=='home'&&!(h.on&&h.far>40)){WS.drop();h.on=h.was=h.board=false;call(h)}
+  else if(shut?.grip===h.id){shut.seen=now;if(h.f>=3){if(++shut.open>=4)shut=null}else shut.open=0}
   // the hand itself turning fast on the wrist is a flick. curling the fingers does not count
   const k=[(j[18]-j[0])*4/3/s,(j[19]-j[1])/s];g.log.push([T_,...k,j[0],j[1]]);while(g.log.length&&T_-g.log[0][0]>.17)g.log.shift();const o=g.log[0];
   if(rope?.id===h.id){rope.seen=T_;if(!rope.U&&now-rope.t<.2)aim(h,k)}if(board()&&!h.on&&!shut&&T_-g.flick>.75&&g.log.length>2){const x=k[0]-o[1],y=k[1]-o[2],m=Math.hypot(x,y);if(m>.62){g.flick=T_;rope?loose():cast(h,k)}}
@@ -209,7 +208,7 @@ const ORDERS=[
  [/^(?:turn (?:yourself )?into|become|shape ?shift (?:in)?to|change (?:yourself )?into|transform into|show me yourself as|make yourself) (?:a |an |the )?(.+)$/,m=>{const x=m[1].trim();return turnInto(x)?`${x[0].toUpperCase()+x.slice(1)}`:`I do not know how to be ${/^[aeiou]/.test(x)?'an':'a'} ${x}`},m=>!THINGS_(m[1].trim())],
  [/^(?:transform|shape ?shift|change shape|(?:do )?something else|surprise me)$/,()=>{last_=(last_+1)%NAMES.length;const x=NAMES[last_];turnInto(x);return x[0].toUpperCase()+x.slice(1)}],
  [/^(?:turn back|go back to normal|be yourself|back to (?:a ball|normal))$/,()=>{fig=null;wake();return''}],
- [/^(?:(?:draw|get|grab|pull out|take out|give me|bring out|show me|i want|i need)(?: me)? )?(?:a |the |my )?(?:sword|blade|katana|saber|sabre)(?: up| on| out| please)?$/,()=>{const a=lead();if(!a?.h)return'Hold up a hand first';if(place==='home')return'Open Build first';if(rope)loose();if(!shut)call(a.h);wake();return''}],[/^(?:(?:put|drop|sheathe|lose|hide)(?: away)? (?:the |my )?(?:sword|blade|katana)(?: away| down)?|(?:sword|blade) (?:down|off|away)|put it away|sheathe it)$/,()=>{shut=null;wake();return''},()=>!!shut],
+ [/^(?:(?:draw|get|grab|pull out|take out|give me|bring out|show me|i want|i need)(?: me)? )?(?:a |the |my )?(?:sword|blade|katana|saber|sabre)(?: up| on| out| please)?$/,()=>{const a=lead();if(!a?.h)return'Hold up a hand first';if(place==='home')return'Open Build first';if(rope)loose();if(!shut){call(a.h);if(shut)shut.open=-90}wake();return''}],[/^(?:(?:put|drop|sheathe|lose|hide)(?: away)? (?:the |my )?(?:sword|blade|katana)(?: away| down)?|(?:sword|blade) (?:down|off|away)|put it away|sheathe it)$/,()=>{shut=null;wake();return''},()=>!!shut],
  [/^(?:let go|let it go|drop it|release)(?: of it)?$/,()=>{loose();return'Let go'},()=>!!rope],
  [/^(?:throw|fire|shoot) (?:some)?(?:things|thing|stuff|something|blocks|boxes) at me$|^attack me$/,()=>throw_(true)],[/^(?:stop throwing(?: things| stuff)?(?: at me)?|that's enough|truce)$/,()=>throw_(false),()=>!!inc],
  [/^freeze(?: time| everything| it)?$|^stop time$/,()=>{if(!WS.loose()&&!inc)return'Nothing is moving';held=false;WS.hush(true);return'Frozen'},()=>board()&&(WS.loose()||inc)],[/^(?:unfreeze|resume|carry on|keep going|go|start time)$/,()=>{held=false;WS.hush(false);return''},()=>WS.froze()],
@@ -217,5 +216,5 @@ const ORDERS=[
  [/^(?:make it|it should|it|that|make that|have it|let it) (?:a |into a )?(shoots?|shooter|blaster|cannon|launcher|springs?|punch(?:es)?|fist|fans?|blows?|wind)(?: things| air| stuff)?$/,m=>{const p=wornL()[lim(lastArm,0,wornL().length-1)];p.does=/spring|punch|fist/.test(m[1])?'spring':/fan|blow|wind/.test(m[1])?'fan':'shoot';clouds.delete(p);saveState();wake();return DOES[p.does]},()=>wornL().length>0],
  [/^(?:shoot|blast|use it|use my arm|open fire)(?: it| that| them)?$/,()=>{if(!board())return'Open Build first';const L=WS.parts().filter(WS.isSolid),p=WS.chosen()[0]||L[0];if(!p)return'Add something to shoot at first';const q=WS.see(p.o);test_={x:q[0],y:q[1],t:now,end:now+(wornL().every(p=>p.does!=='fan')?1.2:1.8)};wake();return''}]];
 const leave=()=>{shut=null;loose();pts_=palm_=test_=null;if(held){held=false;WS.hush(false)}};
-return{tick,paint,sky,read,dock,wear,throwing,moving,leave,ORDERS,lead,turnInto,away:()=>away?place==='home'?1:.8:0,unload(){prog=back=disc=shot=null},night:c=>{NIGHT=c},form:()=>form,armed:id=>{if(!shut)return false;if(id===undefined||shut.grip===id)return shut.grip!==null;const q=hands_.find(q=>q.id===id);return shut.grip===null&&!!q&&nigh_(q.J)},blade:()=>blade,clasp,covered,rope:()=>rope,limb,state:()=>({form,shut,rope,inc,n,palm_,aim_})}
+return{tick,paint,sky,read,dock,wear,throwing,moving,leave,ORDERS,lead,turnInto,away:()=>away?place==='home'?1:.8:0,unload(){prog=back=disc=shot=null},night:c=>{NIGHT=c},form:()=>form,armed:id=>!!shut&&(id===undefined||shut.grip===id),blade:()=>blade,clasp,covered,rope:()=>rope,limb,state:()=>({form,shut,rope,inc,n,palm_,aim_})}
 })();
