@@ -5,33 +5,46 @@ import CoreAudio
 
 // Finds taps in sound at 16,000 samples a second. Kept apart from the microphone so it can be tested without one.
 struct TapFinder {
-    private var low: Float = 0, mid: Float = 0, slow: Float = 1e-5, wait = 0, left = 0, peak: Float = 0
-    private var a: Float = 0, b: Float = 0, c: Float = 0, late: Float = 0, block: Float = 0, count = 0, before: Float = 0
-    private let kl = Float(1 - exp(-2 * Double.pi * 220 / 16000)), km = Float(1 - exp(-2 * Double.pi * 1800 / 16000))
-    static let look = 224   // 14 thousandths of a second is enough to tell a palm from a fingernail
+    static let look = 320, bands = 6   // 20 thousandths of a second, in six steps from a thud to a click
+    private var hold = [Float](repeating: 0, count: TapFinder.look), have = 0, on = false
+    private var low: Float = 0, slow: Float = 1e-6, before: Float = 1e-6, block: Float = 0, count = 0, wait = 1600
+    private var last = [Float](repeating: 0, count: 64), at = 0
+    // four notes in each band, and a window that fades the end of the tap out
+    private static let waves: [[(Float, Float)]] = {
+        let edge: [Double] = [55, 140, 330, 780, 1750, 3700, 7400]
+        var all: [[(Float, Float)]] = []
+        for b in 0..<bands { for q in 0..<4 {
+            let f: Double = edge[b] * pow(edge[b + 1] / edge[b], (Double(q) + 0.5) / 4)
+            all.append((0..<look).map { (i: Int) -> (Float, Float) in
+                let x = Double(i), w: Double = 0.5 + 0.5 * cos(Double.pi * x / Double(look)), a: Double = 2 * Double.pi * f * x / 16000
+                return (Float(w * cos(a)), Float(w * sin(a)))
+            })
+        } }
+        return all
+    }()
 
-    // strength from 0 to 1, then how much of the tap is low, middle and high, and how long it rings
+    // strength from 0 to 1, how strong each band is next to the strongest, and how long the tap rings
+    private func read() -> [Float] {
+        var e = [Float](repeating: 0, count: TapFinder.bands)
+        for (k, w) in TapFinder.waves.enumerated() { var c: Float = 0, s: Float = 0; for i in 0..<TapFinder.look { c += hold[i] * w[i].0; s += hold[i] * w[i].1 }; e[k / 4] += c * c + s * s }
+        let top = (e.max() ?? 0) + 1e-9, half = TapFinder.look / 2
+        let first = hold[..<half].reduce(1e-9) { $0 + $1 * $1 }, rest = hold[half...].reduce(1e-9) { $0 + $1 * $1 }
+        let loud = 10 * log10((first + rest) / Float(TapFinder.look))
+        return [min(1, max(0, (loud + 62) / 44))] + e.map { max(0, 1 + 10 * log10($0 / top + 1e-6) / 36) } + [min(1, max(0, 1 + 10 * log10(rest / first) / 24))]
+    }
     mutating func feed(_ d: UnsafePointer<Float>, _ n: Int) -> [[Float]] {
         var out: [[Float]] = []
         for i in 0..<n {
-            let v = d[i]; low += kl * (v - low); mid += km * (v - mid)
-            let h = v - mid, m = mid - low
-            if left > 0 {
-                a += low * low; b += m * m; c += h * h; peak = max(peak, abs(v - low * 0.5)); if left < TapFinder.look / 2 { late += v * v }
-                left -= 1
-                if left == 0 {
-                    let all = a + b + c + 1e-12
-                    out.append([min(1, sqrt(all / Float(TapFinder.look)) * 14), a / all, b / all, c / all, min(1, late / all * 2)])
-                    wait = 900; before = 0; block = 0; count = 0
-                }
-                continue
-            }
-            block += m * m + h * h + low * low * 0.5; count += 1
-            if count == 32 {
-                let e = block / 32; block = 0; count = 0
-                if wait > 0 { wait -= 32 } else if e > 2.5e-6, e > slow * 14, e > before * 5 { a = 0; b = 0; c = 0; late = 0; peak = 0; left = TapFinder.look }
-                before = max(e, before * 0.8); slow += (e > slow ? 0.004 : 0.03) * (e - slow); slow = max(slow, 1e-8)
-            }
+            let v = d[i]
+            if on { hold[have] = v; have += 1; if have == TapFinder.look { on = false; have = 0; out.append(read()); wait = 720; block = 0; count = 0 }; continue }
+            last[at] = v; at = (at + 1) & 63
+            low += 0.035 * (v - low); let h = v - low; block += h * h + low * low * 0.35; count += 1
+            if count < 32 { continue }
+            let e = block / 32; block = 0; count = 0
+            if wait > 0 { wait -= 32; before = max(e, before * 0.75); continue }
+            // much louder than the room, and much louder than a moment ago. speech rises too slowly for that
+            if e > 6e-7, e > slow * 9, e > before * 3.2 { on = true; have = 0; for k in 0..<64 { hold[k] = last[(at + k) & 63] }; have = 64; before = e; continue }
+            before = max(e, before * 0.75); slow += (e > slow ? 0.004 : 0.03) * (e - slow); slow = max(slow, 2e-8)
         }
         return out
     }
@@ -60,17 +73,17 @@ final class Taps: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
         s.addInput(input); s.addOutput(out); session = s
         work.async {
             self.finder = TapFinder(); s.startRunning()
-            DispatchQueue.main.async { if self.session === s { self.tell(s.isRunning ? "on" : "broken", Taps.loud() ? "speakers" : "ears") } }
+            DispatchQueue.main.async { if self.session === s { self.tell(s.isRunning ? "on" : "broken", Taps.out()) } }
         }
     }
     // through the Mac's speakers the microphone hears the drums as well, so the page has to be stricter then
-    static func loud() -> Bool {
+    static func out() -> String {
         var id = AudioDeviceID(0), size = UInt32(MemoryLayout<AudioDeviceID>.size), kind = UInt32(0)
         var at = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
-        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &at, 0, nil, &size, &id) == noErr else { return true }
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &at, 0, nil, &size, &id) == noErr else { return "speakers" }
         at.mSelector = kAudioDevicePropertyTransportType; size = UInt32(MemoryLayout<UInt32>.size)
-        guard AudioObjectGetPropertyData(id, &at, 0, nil, &size, &kind) == noErr else { return true }
-        return kind == kAudioDeviceTransportTypeBuiltIn
+        guard AudioObjectGetPropertyData(id, &at, 0, nil, &size, &kind) == noErr else { return "speakers" }
+        return kind == kAudioDeviceTransportTypeBuiltIn ? "speakers" : kind == kAudioDeviceTransportTypeBluetooth || kind == kAudioDeviceTransportTypeBluetoothLE ? "air" : "ears"
     }
     func captureOutput(_ o: AVCaptureOutput, didOutput b: CMSampleBuffer, from c: AVCaptureConnection) {
         guard let data = CMSampleBufferGetDataBuffer(b) else { return }

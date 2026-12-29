@@ -157,18 +157,22 @@ A part that is hit, pulled or blown is a box that turns, in `workshop.js` under 
 ## Personal, Fitness and Council (14.0)
 
 - **Personal:** a pick for tonight that fits the time you have, your team (the score stays covered until you open it), yesterday's scores with the best five players, and your shows, movies and books.
-- **Fitness:** say or type "push-ups, 2 sets of 25" and those muscles light up. It shows the plan for today, your last set and your best.
+- **Fitness:** say or type "push-ups, 2 sets of 25" and those muscles light up. It shows the plan for today, your last set and your best. The glass fills as you drink water: press plus, or say "I drank a glass of water". It starts empty each day.
 - **Council:** ask a question and five judges and a chief argue it. Later you mark which side was right and each judge builds a record.
 - **Memory:** ask your notes a question and get the line, its date and its file, or a plain no. **Later** records a message of up to a minute that stays locked until the day you pick.
 - **Your Mac by voice:** open or quit an app, change the volume, play, pause or skip in Spotify, find a file. It never deletes anything.
 - **Highlight to task:** select text in any app and press **⌥G**. A task from a web page opens the page at those words again. macOS asks for Accessibility the first time.
 
-## Play (15.0)
+## Play (16.0)
 
-`play.js` is the room, `games.js` the four dot games, `holdem.js` the card table. ⌘P opens it, or say "play" and a name. Every game works with the mouse and keys, and most with hands. Esc goes back to the list. A game pauses when the window loses focus.
+The one place that is not dots: the games are real 3D. `play.js` is the room, `games.js` the rules of four games, `holdem.js` the card table, and `real/` makes the pictures.
+
+`real/three.js` is three.js (MIT licence) cut down to the parts used here. `engine.js` does the light and the camera: soft shadows, dark corners, glow, focus, sun rays and a film look. `kit.js` has the hands, people and surfaces, and there is one file for each game. The skies, rooms and card table were ray traced once, ahead of time, and saved as pictures, so the Mac never does that work while you play. The picture gets smaller by itself if a frame takes too long, nothing is drawn while a game is paused, and the memory is given back a minute after you leave.
+
+⌘P opens it, or say "play" and a name. Every game works with the mouse and keys, and most with hands. Esc goes back to the list. A game pauses when the window loses focus.
 
 - **Worm rider:** say "transform into worm". Hook it as it passes, then steer and lean against the storm.
 - **Web swing:** hold to fire a web, let go on the way up.
-- **Desk drums:** tap the desk and the microphone tells a palm, a knuckle and a nail apart (`mac/taps.swift`). Play a pattern and it loops in time. Nothing is recorded. The keys A to L work too.
+- **Desk drums:** the first time, it asks for four palm, knuckle and nail taps to learn your desk (`mac/taps.swift` listens). With your hands on, the camera says which drum and the tap says when. Play a pattern and it loops in time. Nothing is recorded. The keys A to L work too.
 - **Buzzer beater:** down one, five seconds. Flick up to shoot, or hold Space and let go on the mark.
 - **Texas Hold'em:** no limit against four regulars, a cash game or a tournament with one rebuy. Play money only. F folds, C calls or checks, R raises, the arrows change the size, Space deals.

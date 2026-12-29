@@ -78,7 +78,7 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
     private func reply(_ task: WKURLSchemeTask, _ data: Data?, _ ext: String, _ status: Int = 200) {
         guard let data else { task.didFailWithError(URLError(.fileDoesNotExist)); return }
         let types = ["html": "text/html", "js": "text/javascript", "svg": "image/svg+xml", "json": "application/json",
-                     "png": "image/png", "webmanifest": "application/manifest+json"]
+                     "png": "image/png", "jpg": "image/jpeg", "webmanifest": "application/manifest+json"]
         // An HTTP-style response so fetch() in the page sees response.ok
         task.didReceive(HTTPURLResponse(url: task.request.url!, statusCode: status, httpVersion: "HTTP/1.1",
                                         headerFields: ["Content-Type": "\(types[ext] ?? "application/octet-stream"); charset=utf-8",

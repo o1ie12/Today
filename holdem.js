@@ -323,16 +323,19 @@ const BACK = `<svg viewBox="0 0 200 280" aria-hidden="true"><rect x="11" y="11" 
 const el = (c, p, t = 'div') => { const e = document.createElement(t); e.className = c; p?.append(e); return e; }, text = (e, x) => { if (e.textContent !== x) e.textContent = x; }, on = (e, c, v) => e.classList.toggle(c, !!v);
 let U = null;
 function build() {
-  root = el('felt'); U = { seats: [], bets: [], board: el('hb', root), pot: el('hpot', root), log: el('hlog', root), hud: el('hud', root), tools: el('tools far play', root), bar: el('hbar', root), note: el('pnote', root) };
+  root = el('felt'); const tb = el('tbl', root); tb.innerHTML = '<img src="real/table.jpg" alt="">'; U = { table: tb.firstChild, seats: [], bets: [], board: el('hb', root), pot: el('hpot', root), log: el('hlog', root), hud: el('hud', root), tools: el('tools far play', root), bar: el('hbar', root), note: el('pnote', root) };
   for (let i = 0; i < 5; i++) { const s = el('hs' + (i ? '' : ' mine'), root); s.dataset.seat = i; U.seats.push({ s, cards: el('hc', s), name: el('hn', s), chips: el('hm', s), hand: el('hh', s), say: el('hy', s) }); U.bets.push(el('hbet', root)); }
   U.dealer = el('hd', root); text(U.dealer, 'D'); U.hud.innerHTML = '<b></b><span></span>';
-  root.addEventListener('click', e => { const s = e.target.closest('.hs'); if (s && G?.readMode) read(+s.dataset.seat); });
+  root.addEventListener('click', e => { const f = e.target.closest('button'); if (f) queueMicrotask(() => f.blur()); // so Space deals instead of pressing the same button again
+    const s = e.target.closest('.hs'); if (s && G?.readMode) read(+s.dataset.seat); });
   root.addEventListener('change', e => e.target.blur()); // so the keys work again after the slider
   root.addEventListener('input', e => { if (e.target.matches('.hr')) { const o = options(me()), v = +e.target.value; raiseTo = v >= o.maxTo ? o.maxTo : Math.max(o.minTo, roundTo(v, G.sb)); label(); } });
 }
 let geo = {};
 function layout() {
   const k = Math.max(.7, Math.min(1.25, W / 1280, H / 800)), cx = W / 2, cy = H * .445, rx = Math.min(W * .345, 520 * k), ry = Math.min(H * .3, 262 * k); geo = { k, cx, cy, rx, ry }; root.style.setProperty('--k', k);
+  // the picture of the table, laid so its felt ends exactly where the seats think it does
+  Object.assign(U.table.style, { width: rx * 3.0025 + 'px', height: ry * 3.9 + 'px', left: cx - rx * 1.50125 + 'px', top: cy - ry * 1.95 + 'px' });
   const at = [[cx, cy + ry * 1.04], [cx - rx * 1.05, cy + ry * .12], [cx - rx * .5, cy - ry * .98], [cx + rx * .5, cy - ry * .98], [cx + rx * 1.05, cy + ry * .12]];
   at.forEach(([x, y], i) => { U.seats[i].s.style.transform = `translate(${x}px,${y}px)`; const f = i ? i === 1 || i === 4 ? .6 : .5 : .47; U.bets[i].style.transform = `translate(${cx + (x - cx) * f}px,${cy + (y - cy) * f + (i > 1 && i < 4 ? 16 * k : 0)}px)`; });
   geo.at = at; U.board.style.transform = `translate(${cx}px,${cy - 4}px)`; U.pot.style.transform = `translate(${cx}px,${cy - 82 * k}px)`;
@@ -344,6 +347,8 @@ function cards(box, L, key) {
   while (box.children.length > want.length) box.lastChild.remove();
   L.forEach((c, i) => { const e = box.children[i]; on(e, 'dim', c && G.highlight && !G.highlight.has(c.id)); on(e, 'best', c && G.highlight?.has(c.id)); });
 }
+// a bigger bet is a taller pile of a richer colour
+const pile = (e, n) => { const b = n / G.bb, r = b < 3 ? 0 : b < 12 ? 1 : b < 40 ? 2 : 3, c = b < 1.5 || r && b < [0, 5, 18, 70][r] ? 0 : b < [2.5, 8, 28, 120][r] ? 1 : 2; e.style.setProperty('--ch', `${c * 50}% ${r * 33.333}%`); };
 function win() { const m = me(); if (m.folded || !m.hole.length || m.hole.length < 2) return null; const n = inHand().length - 1, k = `${G.handNo} ${G.board.length} ${n}`; return n ? { eq: G.odds[k] ??= equity(m.hole, G.board, n, 900), n } : null; }
 let barKey = '';
 function draw(all) {
@@ -355,9 +360,9 @@ function draw(all) {
     text(u.hand, G.showdown && p.hand && !p.folded ? p.hand[0].toUpperCase() + p.hand.slice(1) : G.revealAll && !p.folded && p.live != null && !G.showdown ? `${Math.round(p.live * 100)}%` : p.folded && !p.out && p.hole.length ? 'Folded' : p.human && odds && win() && !G.showdown ? `${Math.round(win().eq * 100)}% to win` : '');
     const y = p.say && p.say.till > T ? p.say : null; if (y) text(u.say, y.text); on(u.say, 'on', y); on(u.say, 'tell', y?.read);
     on(u.s, 'act', G.toAct === i); on(u.s, 'fold', p.folded); on(u.s, 'win', p.winner); on(u.s, 'pickme', G.readMode && !p.human && !p.folded);
-    text(U.bets[i], p.bet ? fmt(p.bet) : ''); on(U.bets[i], 'on', p.bet);
+    text(U.bets[i], p.bet ? fmt(p.bet) : ''); on(U.bets[i], 'on', p.bet); if (p.bet) pile(U.bets[i], p.bet);
   });
-  cards(U.board, [0, 1, 2, 3, 4].map(i => i === G.sweat ? null : G.board[i]), 'b'); const pot = P().reduce((a, p) => a + p.totalIn - p.bet, 0); text(U.pot, pot ? `Pot ${fmt(pot)}` : '');
+  cards(U.board, [0, 1, 2, 3, 4].map(i => i === G.sweat ? null : G.board[i]), 'b'); const pot = P().reduce((a, p) => a + p.totalIn - p.bet, 0); text(U.pot, pot ? `Pot ${fmt(pot)}` : ''); on(U.pot, 'on', pot); if (pot) pile(U.pot, pot);
   const [dx, dy] = geo.at[G.dealer], k = geo.k; U.dealer.style.transform = `translate(${dx + (geo.cx - dx) * .24 + (G.dealer ? 0 : 120 * k)}px,${dy + (geo.cy - dy) * .24 + (G.dealer ? 34 * k : 0)}px)`;
   const L = G.log.join('\n'); if (U.log.dataset.x !== L) { U.log.dataset.x = L; U.log.replaceChildren(...G.log.map(x => { const e = document.createElement('p'); e.textContent = x; return e; })); }
   const up = G.M.perLevel - (Math.max(1, G.handNo) - 1) % G.M.perLevel; text(U.hud.children[0], `Hand ${G.handNo}`); text(U.hud.children[1], `Blinds ${G.sb} and ${G.bb}${G.level < G.M.levels.length - 1 ? `, up in ${many(up, 'hand')}` : ''}${G.mode === 'tourney' ? `. ${alive().length} of 5 left, pool ${fmt(pool())}` : ''}`);
@@ -369,7 +374,7 @@ function bar(all) {
   const m = me(), o = options(m), key = over || G.sure && 0 ? 'none' : G.bar === 'act' ? ['act', G.handNo, G.board.length, G.currentBet, m.bet, m.chips].join() : G.bar === 'next' ? 'next' : `wait${G.toAct}${m.folded}${G.fast}`; if (key === barKey && !all) return; barKey = key; let h = '';
   if (key === 'none') h = ''; else if (G.bar === 'act') {
     raiseTo ??= o.minTo; h = `<button data-a="ph_fold">Fold${kbd('F')}</button><button data-a="ph_call">${o.toCall ? o.toCall >= m.chips ? `Call all in, ${fmt(m.chips)}` : `Call ${fmt(o.toCall)}` : 'Check'}${kbd('C')}</button>${o.canRaise ? `<div class="hz"><input type="range" class="hr" min="${o.minTo}" max="${o.maxTo}" step="1" value="${raiseTo}" aria-label="How much"><div><button data-a="ph_size" data-id=".5">Half pot</button><button data-a="ph_size" data-id="1">Pot</button><button data-a="ph_size" data-id="all">All in</button></div></div><button class="btn" data-a="ph_raise"></button>` : ''}`;
-  } else if (G.bar === 'next') h = `<button class="btn" data-a="ph_next">Deal the next hand</button>`; else { const w = G.toAct > 0 ? P()[G.toAct] : null; h = `<span>${w ? `${w.name} is thinking` : ''}</span>${m.folded && !G.between && !G.fast && !m.out ? `<button data-a="ph_skip">Skip ahead${kbd('Space')}</button>` : ''}`; }
+  } else if (G.bar === 'next') h = `<button class="btn" data-a="ph_next">Deal the next hand${kbd('Space')}</button>`; else { const w = G.toAct > 0 ? P()[G.toAct] : null; h = `<span>${w ? `${w.name} is thinking` : ''}</span>${m.folded && !G.between && !G.fast && !m.out ? `<button data-a="ph_skip">Skip ahead${kbd('Space')}</button>` : ''}`; }
   U.bar.innerHTML = h; label();
 }
 function label() { const b = U.bar.querySelector('[data-a=ph_raise]'); if (!b) return; const o = options(me()); b.innerHTML = `${raiseTo >= o.maxTo ? 'All in for' : G.currentBet ? 'Raise to' : 'Bet'} ${fmt(raiseTo)}`; const r = U.bar.querySelector('.hr'); if (+r.value !== raiseTo) r.value = raiseTo; r.style.setProperty('--f', `${(raiseTo - o.minTo) / Math.max(1, o.maxTo - o.minTo) * 100}%`); }
@@ -418,13 +423,9 @@ function order(q) {
 }
 function view() {
   if (!root) build(); queueMicrotask(() => { const b = $('#hz'); if (b && root.parentNode !== b) b.append(root); if (b) { layout(); barKey = ''; draw(true); } });
-  const k = Math.max(.7, Math.min(1.25, W / 1280, H / 800)), cx = W / 2, cy = H * .445, rx = Math.min(W * .345, 520 * k), ry = Math.min(H * .3, 262 * k), pts = [], at = (a, f) => { const c = Math.cos(a), d = Math.sin(a); return [cx + Math.sign(c) * Math.abs(c) ** .8 * rx * f, cy + Math.sign(d) * Math.abs(d) ** .8 * ry * f]; }, put = (a, f, s, v) => pts.push([...at(a, f), s, v]);
-  // walk the edge once so the dots sit the same distance apart all the way round
-  const run = [0], N = 2000; for (let i = 1; i <= N; i++) { const [a, b] = at((i - 1) / N * Math.PI * 2, 1), [c, d] = at(i / N * Math.PI * 2, 1); run.push(run[i - 1] + Math.hypot(c - a, d - b)); } const even = u => { let i = 0, j = N; while (j - i > 1) { const m = i + j >> 1; run[m] <= u * run[N] ? i = m : j = m; } return (i + (u * run[N] - run[i]) / (run[j] - run[i] || 1)) / N * Math.PI * 2; };
-  for (const [f, v, s] of [[1, .8, 1.9], [1.035, .45, 1.6], [1.07, .22, 1.4], [.93, .22, 1.3]]) for (let i = 0; i < 420; i++) put(even(i / 420), f, s, v); for (let i = 0; i < 1500; i++) put(i * 2.39996, Math.sqrt((i + .5) / 1500) * .91, 1.2, .13);
-  after = () => { marks = []; }; return { sig: 'poker', all: true, bare: true, pts, html: '<div id="hz"></div>' };
+  after = () => { marks = []; }; return { sig: 'poker', all: true, bare: true, pts: [], html: '<div id="hz"></div>' };
 }
 return { view, order, key, act, best: () => { const b = store().book?.[0], c = store().cups?.[0]; return [b && b.net > 0 ? `Best night ${signed(b.net)}` : '', c ? `Best finish ${ORD(c.place)}` : ''].filter(Boolean).join('. '); },
-  open() { shown = true; const w = wake_; wake_ = null; w?.(); if (G?.over) { G = null; over = null; } }, close() { shown = false; },
+  open() { shown = true; document.documentElement.toggleAttribute('data-real', true); const w = wake_; wake_ = null; w?.(); if (G?.over) { G = null; over = null; } }, close() { shown = false; document.documentElement.removeAttribute('data-real'); },
   lab: { G: () => G, start, stop: abortAll, set: (s, a) => { speed = s; auto = a; }, bailout: () => { me().chips += BAIL; me().out = false; G.bailouts++; over = null; }, rebuy: () => { G.rebuys++; me().chips = G.M.start; me().out = false; over = null; }, canRebuy, evaluate, describe, FULL, options, legal, picture, BACK, over: () => over, invested, resolved: () => !!humanResolve } };
 })();
