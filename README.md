@@ -142,3 +142,14 @@ Everything is plain JSON in `~/Downloads/claude`, so you (or Claude) can edit it
 | `today/watch.json` | Pages to check once a day, an optional shop to count, names for notes |
 | `today/council.json` | Answers to the questions you asked in Memory |
 | `today/state.json` | Written by the app. Do not edit it |
+
+## The suit (13.0)
+`suit.js` holds the agent's cubes, the arm and the galaxy behind 3D. Hands on:
+- **Bracelet**: show a hand and the agent flies over to that wrist.
+- **Shield**: make a fist, then snap it open. Close the hand to put it away. "Throw things at me" tests it.
+- **Rope**: flick the hand at the wrist towards a part. Move to swing it, flick again to let go.
+- **Arm**: "stick it on my arm" (or Wear it) with a part chosen, or let go of it over the other arm. "Make it shoot", "make it punch", "make it blow". Point to use it. "Take it off".
+- **Freeze**: hold one open palm still while something is moving. Drop the hand to go on.
+- "Turn into a rocket" (or any thing or shape Build knows), "Sky off" for the plain floor.
+
+A part that is hit, pulled or blown is a box that turns, in `workshop.js` under "things in motion". Its place is saved only once everything lies still. Past the edge it falls, and undo brings it back.

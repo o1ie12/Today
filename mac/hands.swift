@@ -47,8 +47,9 @@ final class Hands: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     var tell: (String, String) -> Void = { _, _ in }
     var host: () -> NSView? = { nil }
     private var mirror: Mirror?
-    private let session = AVCaptureSession(), work = DispatchQueue(label: "hands", qos: .userInitiated), look = VNDetectHumanHandPoseRequest()
-    private var ready = false, wanted = false, last = 0.0, empty = 0
+    private let session = AVCaptureSession(), work = DispatchQueue(label: "hands", qos: .userInitiated), look = VNDetectHumanHandPoseRequest(), limbs = VNDetectHumanBodyPoseRequest()
+    private var ready = false, wanted = false, last = 0.0, empty = 0, turn = 0
+    private var arms: [(wrist: CGPoint, bend: CGVector)] = []   // where each elbow is, counted from its wrist
 
     // the wrist, then every finger from the palm out, so the page can draw the whole hand
     static let order: [VNHumanHandPoseObservation.JointName] = [.wrist, .thumbCMC, .thumbMP, .thumbIP, .thumbTip, .indexMCP, .indexPIP, .indexDIP, .indexTip,
@@ -91,12 +92,28 @@ final class Hands: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
             }
         }
     }
+    private func elbow(_ w: VNRecognizedPoint) -> [Double] {
+        let near = arms.min { hypot($0.wrist.x - w.x, $0.wrist.y - w.y) < hypot($1.wrist.x - w.x, $1.wrist.y - w.y) }
+        guard let a = near, hypot(a.wrist.x - w.x, a.wrist.y - w.y) < 0.14 else { return [-9, -9] }
+        return [1 - (w.x + a.bend.dx), 1 - (w.y + a.bend.dy)]
+    }
     func captureOutput(_ o: AVCaptureOutput, didOutput b: CMSampleBuffer, from c: AVCaptureConnection) {
-        // 20 looks a second is enough to follow a hand, and a quarter of that when there is none
+        // every picture while a hand is there, so quick moves are seen, and five a second when there is none
         let now = CACurrentMediaTime()
-        guard now - last > (empty > 30 ? 0.2 : 0.048) else { return }
+        guard now - last > (empty > 30 ? 0.2 : 0.03) else { return }
         last = now
-        guard (try? VNImageRequestHandler(cmSampleBuffer: b, options: [:]).perform([look])) != nil else { return }
+        // the arm moves slower than the fingers, so it is only looked for in every third picture
+        turn += 1
+        let both = turn % 3 == 0 && empty == 0
+        guard (try? VNImageRequestHandler(cmSampleBuffer: b, options: [:]).perform(both ? [look, limbs] : [look])) != nil else { return }
+        if both {
+            arms = (limbs.results ?? []).flatMap { p in
+                [(VNHumanBodyPoseObservation.JointName.leftWrist, VNHumanBodyPoseObservation.JointName.leftElbow), (.rightWrist, .rightElbow)].compactMap { w, e in
+                    guard let a = try? p.recognizedPoint(w), let c = try? p.recognizedPoint(e), a.confidence > 0.25, c.confidence > 0.25 else { return nil }
+                    return (a.location, CGVector(dx: c.x - a.x, dy: c.y - a.y))
+                }
+            }
+        }
         var found: [[Double]] = []
         for h in look.results ?? [] {
             guard let p = try? h.recognizedPoints(.all), let a = p[.thumbTip], let i = p[.indexTip], let w = p[.wrist], let m = p[.middleMCP],
@@ -107,7 +124,8 @@ final class Hands: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
             let up = [(VNHumanHandPoseObservation.JointName.indexTip, VNHumanHandPoseObservation.JointName.indexPIP), (.middleTip, .middlePIP), (.ringTip, .ringPIP), (.littleTip, .littlePIP)]
                 .filter { t, j in p[t].map { t in p[j].map { t.confidence > 0.3 && far(t, w) > far($0, w) * 1.2 } ?? false } ?? false }.count
             found.append([1 - (a.x + i.x) / 2, 1 - (a.y + i.y) / 2, far(a, i) / max(0.01, far(w, m)), Double(up)]
-                         + Hands.order.flatMap { n -> [Double] in p[n].map { $0.confidence > 0.2 ? [1 - $0.x, 1 - $0.y] : [-1, -1] } ?? [-1, -1] })
+                         + Hands.order.flatMap { n -> [Double] in p[n].map { $0.confidence > 0.2 ? [1 - $0.x, 1 - $0.y] : [-1, -1] } ?? [-1, -1] }
+                         + elbow(w) + [h.chirality == .left ? -1 : h.chirality == .right ? 1 : 0])
         }
         if found.isEmpty { empty += 1; if empty > 3, empty % 10 != 0 { return } } else { empty = 0 }
         let seen = found
