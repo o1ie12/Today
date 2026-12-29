@@ -286,6 +286,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if body["cut"] != nil { voice.cut() }
         if let on = body["hands"] as? Bool { hands.set(on) }
         if let n = body["media"] as? String, let b = body["b64"] as? String, let d = Data(base64Encoded: b) { keep(d, mediaDir.appendingPathComponent(safe(n))) }
+        if let names = body["trash"] as? [String] {
+            disk.async { for n in names { try? FileManager.default.trashItem(at: mediaDir.appendingPathComponent(safe(n)), resultingItemURL: nil) } }
+        }
         if let b = body["shot"] as? String, let d = Data(base64Encoded: b) { keep(d, moreDir.appendingPathComponent("shot.png")) }
         if let b = body["pdf"] as? String, let d = Data(base64Encoded: b) { pages(d) }
         if body["haptic"] != nil { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }

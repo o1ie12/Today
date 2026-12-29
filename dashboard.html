@@ -536,7 +536,7 @@ function size(){const was=W+'x'+H,ready=cv.width!==300;W=innerWidth;H=innerHeigh
 
 /* ---------- doing things ---------- */
 let gone8=0;const rest=()=>{if(talk!=='idle')return;$('#bar').innerHTML='';ear();unsay()};
-function say(x,back=true){if(talk!=='idle')return;if(byVoice)return reply(x);$('#bar').innerHTML=`<div><span>${esc(x)}</span>${back&&past.length?'<button class="undo" data-b="undo">Undo</button>':''}</div>`;clearTimeout(gone8);gone8=setTimeout(rest,7000)}
+function say(x,back=true){back||=/^Deleted /.test(x);if(talk!=='idle')return;if(byVoice)return reply(x);$('#bar').innerHTML=`<div><span>${esc(x)}</span>${back&&past.length?'<button class="undo" data-b="undo">Undo</button>':''}</div>`;clearTimeout(gone8);gone8=setTimeout(rest,7000)}
 const buzz=()=>mac?.postMessage({haptic:1}),newTask=x=>({id:crypto.randomUUID(),text:x,done:false,doneOn:null,addedOn:today()});
 function addTasks(x){const l=x.split('\n').map(x=>x.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/,'').trim()).filter(Boolean);if(!l.length)return;readTodos();keep();todos.push(...l.map(newTask));saveTodos();if($('#newTask'))$('#newTask').value='';paint();say(l.length>1?`Added ${l.length} tasks`:`Added ${l[0]}`)}
 function addDate(x){const e=readDate(x);if(!e){say('Start with a date, like Jan 20 essay due',false);return false}keep(true);if($('#newDate'))$('#newDate').value='';if(!e.time)delete e.time;mutate(d=>d.events.push(e)).then(()=>{sel=e.date+'|'+e.title;paint()});say(`Added ${e.title}, ${nice(e.date)}`);return true}
@@ -821,9 +821,11 @@ addEventListener('blur',()=>{if(down)talkUp()});
 
 /* ---------- staying in step with the menu bar list and with Claude's files ---------- */
 let snap='';
+// files left behind by deleted builds go to the Trash, unless something still uses them
+function tidy(){if(!st.junk?.length)return;const all=JSON.stringify(st.builds||[]),L=st.junk.filter(q=>!all.includes(JSON.stringify(q)));st.junk=[];saveState();if(L.length)mac?.postMessage({trash:L})}
 let began=false;
 async function refresh(){if(saving)return;const l=mac?null:localStorage.getItem('today-dashboard-local'),[d,b,w,c,bd,s]=await Promise.all([l?JSON.parse(l):file('dashboard.json',null),file('brief.json',null),file('watch.json',{pages:[]}),file('council.json',{answers:[]}),file('board.json',null),st?null:mac?file('state.json',{}):JSON.parse(localStorage.getItem('today-state')||'null')||file('state.json',{})]);if(saving)return;if(denied){denied=false;if(!data)note_('Today cannot read its files. In System Settings, open Privacy & Security, then Files and Folders, and turn on Downloads for Today. Then open Today again.');return}
- if(!st)st={...blank(),...s};if(d||!data)data=norm(d);brief=b;watch=w;watch.pages??=[];council=c;readTodos();const k=JSON.stringify([data,b,w,c,todos,today()]);if(k!==snap&&!(typing()&&snap)){snap=k;paint()}
+ if(!st){st={...blank(),...s};tidy()}if(d||!data)data=norm(d);brief=b;watch=w;watch.pages??=[];council=c;readTodos();const k=JSON.stringify([data,b,w,c,todos,today()]);if(k!==snap&&!(typing()&&snap)){snap=k;paint()}
  const BD=(Array.isArray(bd)?bd:[bd]).filter(q=>q?.id),bk=BD.map(q=>q.id).join();if(bk&&bk!==st.board&&!typing()&&!WS.holding()){const had=String(st.board||'').split(',');st.board=bk;let m='';for(const q of BD)if(!had.includes(q.id)){await WS.ready(q);m=WS.design(q)||m}if(m){if(place==='build')panel(true);else if(began)go('build');say(m,false)}else saveState()}
  began=true;if(watch.pages.length&&st.scout.checked!==today()&&Date.now()-(st.scout.tried||0)>18e5)scan();if(watch.shop&&Date.now()-(st.shop.at||0)>36e5)till()}
 window.addEventListener('storage',e=>{if(e.key===KEY){readTodos();if(!typing())paint()}if(e.key===SKEY){loadSettings();lookOn();if(setOn)drawSet();settings.accent!=='blue'?document.documentElement.dataset.accent=settings.accent:delete document.documentElement.dataset.accent;colours();paint()}if(e.key===THEME){e.newValue==='dark'?document.documentElement.dataset.theme='dark':delete document.documentElement.dataset.theme;colours();wake()}});
