@@ -277,6 +277,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             let id = body["id"] as? Int ?? 0
             brain.read(words, place: body["place"] as? String ?? "") { [weak self] a, d in self?.js("thought(id, a, d)", ["id": id, "a": a, "d": d]) }
         }
+        if let words = body["chat"] as? String {
+            let id = body["id"] as? Int ?? 0
+            brain.chat(words, facts: body["facts"] as? String ?? "", before: body["before"] as? String ?? "") { [weak self] t in self?.js("chatted(id, t)", ["id": id, "t": t]) }
+        }
         if let place = body["warm"] as? String { brain.warm(place == "build") }
         if body["listen"] != nil { voice.listen() }
         if body["stop"] != nil { voice.stop() }

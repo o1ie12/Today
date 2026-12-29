@@ -9,6 +9,9 @@ import FoundationModels
 final class Brain {
     static let actions: [(String, String)] = [
         ("ignore", "the words are not an instruction or question for this app: chatting with someone, thinking out loud, a story, half a sentence"),
+        ("open_brief", "the daily brief, report, rundown or summary of the day, or what is going on today"),
+        ("ask_shop", "anything about the bakery: sales, orders, bread, money made, what to bake or do there"),
+        ("talk", "a question, remark or request said to the assistant that no other action fits: greetings, how they feel, advice about their day, what the assistant thinks"),
         ("open_home", "go to the welcome screen"), ("open_tasks", "see the to-do list, chores, homework"),
         ("open_dates", "see deadlines, calendar, what is coming up"), ("open_progress", "see goals, stats, how I am doing"),
         ("open_notes", "see my notes or memory"), ("open_build", "go to the drawing, 3D, design or making place"),
@@ -70,6 +73,14 @@ final class Brain {
         "yeah I told him that yesterday" action ignore
         """ : """
         "bring me to where I make stuff" action open_build
+        "can you pull up my brief for the day" action open_brief
+        "catch me up" action open_brief
+        "give me the rundown" action open_brief
+        "how did the bread do" action ask_shop
+        "did we make any money" action ask_shop
+        "I am so tired today" action talk
+        "which one should I do first and why" action talk
+        "do you think I have time for a nap" action talk
         "I finished my math" action finish_task, detail math
         "I have to hand in the form by Monday" action add_task, detail hand in the form by Monday
         "I should call grandma on Friday" action add_task, detail call grandma on Friday
@@ -127,5 +138,33 @@ final class Brain {
         }
         #endif
         done("none", "")
+    }
+
+    // A reply in its own words, only about the facts the page hands over. The page checks every number in it before it is spoken.
+    func chat(_ words: String, facts: String, before: String, done: @escaping (String) -> Void) {
+        #if canImport(FoundationModels)
+        if #available(macOS 26.0, *), ready {
+            let s = LanguageModelSession(instructions: """
+                You are the assistant inside someone's planning app. You speak out loud, so reply in one or two short plain sentences, at most 35 words. \
+                Be calm, warm and direct, like a good chief of staff. No lists, no emoji, no exclamation marks, no questions back unless you need one.
+                Use only the facts below. Never invent a task, date, number, person or event. If the facts do not hold the answer, say you do not have that. \
+                This reply only talks: never say you did something, will do something or will remind them. Tasks listed as left are not finished. \
+                If they ask you to email, text, call, buy or book something, say you cannot do that from here. \
+                If they are tired or unsure, suggest the smallest useful next step from their tasks. If they ask whether there is time, compare the work with the free time. \
+                If they ask why, point to the closest deadline. \
+                Only for homework answers or general knowledge, say that is one for Claude.
+
+                Facts:
+                \(facts)
+                """)
+            Task { @MainActor in
+                let ask = before.isEmpty ? words : "Earlier:\n\(before)\n\nNow they say: \(words)"
+                let r = try? await s.respond(to: ask, options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 90))
+                done(r?.content.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
+            }
+            return
+        }
+        #endif
+        done("")
     }
 }
