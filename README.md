@@ -147,7 +147,6 @@ Everything is plain JSON in `~/Downloads/claude`, so you (or Claude) can edit it
 ## The suit (13.0)
 `suit.js` holds the agent's cubes, the arm and the galaxy behind 3D. Hands on:
 - **Bracelet**: show a hand and the agent flies over to that wrist.
-- **Sword**: open your hand, then close it into a fist, and the sword is in it. Open your hand again to put it away. A pinch still picks parts up. A quick swing cuts a part in two along the swing, and both halves stay real solids. "Throw things at me" sends blocks to cut.
 - **Rope**: flick the hand at the wrist towards a part. Move to swing it, flick again to let go.
 - **Arm**: "stick it on my arm" (or Wear it) with a part chosen, or let go of it over the other arm. "Make it shoot", "make it punch", "make it blow". Point to use it. "Take it off".
 - **Freeze**: hold one open palm still while something is moving. Drop the hand to go on.
@@ -163,3 +162,13 @@ A part that is hit, pulled or blown is a box that turns, in `workshop.js` under 
 - **Memory:** ask your notes a question and get the line, its date and its file, or a plain no. **Later** records a message of up to a minute that stays locked until the day you pick.
 - **Your Mac by voice:** open or quit an app, change the volume, play, pause or skip in Spotify, find a file. It never deletes anything.
 - **Highlight to task:** select text in any app and press **⌥G**. A task from a web page opens the page at those words again. macOS asks for Accessibility the first time.
+
+## Play (15.0)
+
+`play.js` is the room, `games.js` the four dot games, `holdem.js` the card table. ⌘P opens it, or say "play" and a name. Every game works with the mouse and keys, and most with hands. Esc goes back to the list. A game pauses when the window loses focus.
+
+- **Worm rider:** say "transform into worm". Hook it as it passes, then steer and lean against the storm.
+- **Web swing:** hold to fire a web, let go on the way up.
+- **Desk drums:** tap the desk and the microphone tells a palm, a knuckle and a nail apart (`mac/taps.swift`). Play a pattern and it loops in time. Nothing is recorded. The keys A to L work too.
+- **Buzzer beater:** down one, five seconds. Flick up to shoot, or hold Space and let go on the mark.
+- **Texas Hold'em:** no limit against four regulars, a cash game or a tournament with one rebuy. Play money only. F folds, C calls or checks, R raises, the arrows change the size, Space deals.
