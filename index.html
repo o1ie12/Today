@@ -270,7 +270,7 @@
   let settings = { font:'m', menubar:'full', dock:'on', count:'on', accent:'blue', dayStart:'4' };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY))); } catch {}
   let sideOpen = false;
-  const PANEL_W = 340, SIDE_W = 300, VERSION = '12.0';
+  const PANEL_W = 340, SIDE_W = 300, VERSION = '14.0';
   // Task: { id, text, done, doneOn: 'YYYY-MM-DD' | null, addedOn: 'YYYY-MM-DD' }
   let todos = [], selected = null;
   try { todos = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
@@ -475,6 +475,14 @@
     e.preventDefault();
     const text = $('new').value.trim();
     if (text) { todos.push({ id:crypto.randomUUID(), text, done:false, doneOn:null, addedOn:today() }); $('new').value = ''; update(); }
+  };
+
+  // Words highlighted in another app (⌥G). The task keeps where they came from, so it can take you back there
+  window.grabbed = g => {
+    try { todos = JSON.parse(localStorage.getItem(KEY)) || todos; } catch {}
+    const q = g.text.replace(/\s+/g, ' ').trim(), text = q.length > 72 ? q.slice(0, 72).replace(/\s+\S*$/, '') + '\u2026' : q;
+    todos.push({ id:crypto.randomUUID(), text, done:false, doneOn:null, addedOn:today(), src:{ q:q.slice(0, 600), app:g.app, ...(g.url ? { url:g.url } : {}), ...(g.file ? { file:g.file } : {}) } });
+    update();
   };
 
   const setThemeLabel = () => $('themeLabel').textContent = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';

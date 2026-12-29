@@ -17,7 +17,7 @@ Requires macOS 13 or later.
 Yes. macOS shows this warning for any app that isn't registered with Apple's paid developer program; it doesn't mean anything is wrong with the app. Today is:
 
 - **Open source:** every line of code is in this repo, and you can build it yourself (see below).
-- **Private:** your tasks are stored only on your Mac. Nothing is uploaded or tracked. The app goes online only if you list web pages in your own `today/watch.json`; then it reads those pages and nothing else.
+- **Private:** your tasks are stored only on your Mac. Nothing is uploaded or tracked. The app goes online only if you list web pages in your own `today/watch.json`; then it reads those pages. If you name a basketball team in `today/personal.json`, it also reads public scores and news from ESPN.
 - **Tiny:** under 1 MB, no installers, no background services.
 
 **To open it the first time:**
@@ -140,7 +140,8 @@ Everything is plain JSON in `~/Downloads/claude`, so you (or Claude) can edit it
 | `today_dashboard.json` | Your name for the greeting, events, countdowns, weekly blocks, areas, goals, numbers, reviews |
 | `today/brief.json` | Suggested tasks and notes for one date |
 | `today/watch.json` | Pages to check once a day, an optional shop to count, names for notes |
-| `today/council.json` | Answers to the questions you asked in Memory |
+| `today/council.json` | Answers to the questions you asked the Council: `{"answers":[{"id","q","verdict","for":[],"against":[],"ignored","chief","judges":[{"seat":"money, time, college, thirty or against","vote":"for or against","says"}]}]}` |
+| `today/personal.json` | Your team, shows, movies, books and workout plan, for Personal and Fitness |
 | `today/state.json` | Written by the app. Do not edit it |
 
 ## The suit (13.0)
@@ -153,3 +154,12 @@ Everything is plain JSON in `~/Downloads/claude`, so you (or Claude) can edit it
 - "Turn into a rocket" (or any thing or shape Build knows), "Sky off" for the plain floor.
 
 A part that is hit, pulled or blown is a box that turns, in `workshop.js` under "things in motion". Its place is saved only once everything lies still. Past the edge it falls, and undo brings it back.
+
+## Personal, Fitness and Council (14.0)
+
+- **Personal:** a pick for tonight that fits the time you have, your team (the score stays covered until you open it), yesterday's scores with the best five players, and your shows, movies and books.
+- **Fitness:** say or type "push-ups, 2 sets of 25" and those muscles light up. It shows the plan for today, your last set and your best.
+- **Council:** ask a question and five judges and a chief argue it. Later you mark which side was right and each judge builds a record.
+- **Memory:** ask your notes a question and get the line, its date and its file, or a plain no. **Later** records a message of up to a minute that stays locked until the day you pick.
+- **Your Mac by voice:** open or quit an app, change the volume, play, pause or skip in Spotify, find a file. It never deletes anything.
+- **Highlight to task:** select text in any app and press **⌥G**. A task from a web page opens the page at those words again. macOS asks for Accessibility the first time.

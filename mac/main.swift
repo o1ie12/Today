@@ -53,7 +53,7 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
         let file: URL
         switch path {
         case "/data/dashboard.json": file = statusDir.appendingPathComponent("today_dashboard.json")
-        case "/data/brief.json", "/data/watch.json", "/data/council.json", "/data/board.json", "/data/recall.json", "/data/state.json":
+        case "/data/brief.json", "/data/watch.json", "/data/council.json", "/data/board.json", "/data/recall.json", "/data/personal.json", "/data/state.json":
             file = moreDir.appendingPathComponent(String(path.dropFirst(6)))
         case _ where path.hasPrefix("/data/media/"): file = mediaDir.appendingPathComponent(safe((path as NSString).lastPathComponent))
         default: file = root.appendingPathComponent(path)
@@ -163,9 +163,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var statusItem: NSStatusItem!
     var popover: MenuPanel!
     var window: NSWindow!
-    var hotKey: EventHotKeyRef?, talkKey: EventHotKeyRef?
+    var hotKey: EventHotKeyRef?, talkKey: EventHotKeyRef?, grabKey: EventHotKeyRef?
     let voice = Voice(), hands = Hands(), mouth = Mouth()
-    let brain = Brain()
+    let brain = Brain(), control = Control(), later = Later()
     var web: WKWebView? { window.contentView?.subviews.first as? WKWebView }
     func js(_ code: String, _ args: [String: Any] = [:]) { web?.callAsyncJavaScript(code, arguments: args, in: nil, in: .page, completionHandler: nil) }
 
@@ -193,6 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { guard let me = self, !me.mouth.talking else { return }; me.voice.deafen(false) }
         }
         mouth.level = { [weak self] v in self?.js("voice('level', v)", ["v": v]) }
+        later.tell = { [weak self] e, v in e == "level" ? self?.js("voice('level', v)", ["v": v]) : self?.js("later_(e, v)", ["e": e, "v": v]) }
         hands.host = { [weak self] in self?.window.contentView }
         hands.tell = { [weak self] e, v in self?.js("hands(e, v)", ["e": e, "v": v]) }
         // Menu bar panel
@@ -289,6 +290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if let t = body["aloud"] as? String { t.isEmpty ? mouth.hush() : mouth.say(t) }
         if body["cut"] != nil { voice.cut() }
         if let on = body["hands"] as? Bool { hands.set(on) }
+        works(body)
         if let n = body["media"] as? String, let b = body["b64"] as? String, let d = Data(base64Encoded: b) { keep(d, mediaDir.appendingPathComponent(safe(n))) }
         if let names = body["trash"] as? [String] {
             disk.async { for n in names { try? FileManager.default.trashItem(at: mediaDir.appendingPathComponent(safe(n)), resultingItemURL: nil) } }
@@ -303,6 +305,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if let json = body["export"] as? String { saveBackup(json, name: body["filename"] as? String, from: message.webView) }
         if body["import"] as? Bool == true { openBackup(into: message.webView) }
         if let status = body["status"] as? String { writeStatus(status) }
+    }
+
+    // Orders for the Mac itself (control.swift). Every answer goes back the same way a page that was read does
+    func works(_ body: [String: Any]) {
+        let id = body["id"] as? String ?? "", back = { [weak self] (ok: Bool, t: String) in self?.js("got(id, ok, text)", ["id": id, "ok": ok, "text": t]); return }
+        if body["apps"] != nil { control.list { back(true, $0) } }
+        if let a = body["openApp"] as? String { control.open(a) { back($0, "") } }
+        if let a = body["quitApp"] as? String { back(control.quit(a), "") }
+        if let v = body["volume"] as? String { control.volume(v) { back($0, $1) } }
+        if let m = body["music"] as? String { control.music(m) { back(true, ($0 ? "ok:" : "no:") + $1) } }
+        if let w = body["find"] as? String { control.find(w, kind: body["kind"] as? String ?? "", days: body["days"] as? Int ?? -1, span: body["span"] as? Int ?? 0) { back(true, $0) } }
+        if let f = body["openFile"] as? String { back(control.openFile(f), "") }
+        if let n = body["record"] as? String { voice.keepListening(false); mouth.hush(); later.record(n) }
+        if let save = body["recordStop"] as? Bool { later.stop(save) }
+        if let n = body["replay"] as? String { voice.keepListening(false); mouth.hush(); n.isEmpty ? later.stopPlaying() : later.play(n) }
+        if let n = body["forget"] as? String { disk.async { try? FileManager.default.trashItem(at: Later.file(n), resultingItemURL: nil) } }
+    }
+
+    // ⌥G in any app: the highlighted words become a task that remembers where they came from
+    func grab() {
+        control.grab { [weak self] got in
+            guard let self, let button = self.statusItem.button, let page = self.panelWebView else { return }
+            guard let t = got["text"], !t.isEmpty else { return self.flash(button, got.isEmpty ? "" : "Nothing highlighted") }
+            page.callAsyncJavaScript("grabbed(g)", arguments: ["g": got], in: nil, in: .page) { _ in self.flash(button, "Added") }
+        }
+    }
+    func flash(_ b: NSStatusBarButton, _ t: String) {
+        guard !t.isEmpty else { return }
+        b.title = " " + t
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.panelWebView?.evaluateJavaScript("render()") }
     }
 
     // today_status.json records what got done and what piled up.
@@ -515,6 +547,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     func windowWillClose(_ n: Notification) {
         guard (n.object as? NSWindow) === window else { return }
         voice.keepListening(false)
+        later.stop(false); later.stopPlaying()
         mouth.close()
         hands.set(false)
         window.contentView = NSView()
@@ -560,7 +593,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         }
     }
 
-    // Global ⌥⌘T toggles the menu bar panel; ⌥J talks to the window (Carbon hot keys need no Accessibility permission).
+    // Global ⌥⌘T toggles the menu bar panel; ⌥J talks to the window; ⌥G grabs highlighted text (Carbon hot keys need no Accessibility permission).
     func registerHotKey() {
         var kinds = [EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
                      EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased))]
@@ -572,6 +605,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             let down = GetEventKind(event) == UInt32(kEventHotKeyPressed), id = key.id
             DispatchQueue.main.async {
                 if id == 1 { if down { me.togglePanel() } }
+                else if id == 3 { if down { me.grab() } }
                 else {
                     if down { me.showWindow() }
                     me.js(down ? "talkDown()" : "talkUp()")
@@ -583,6 +617,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                             GetApplicationEventTarget(), 0, &hotKey)
         RegisterEventHotKey(UInt32(kVK_ANSI_J), UInt32(optionKey), EventHotKeyID(signature: OSType(0x54444f21), id: 2),
                             GetApplicationEventTarget(), 0, &talkKey)
+        RegisterEventHotKey(UInt32(kVK_ANSI_G), UInt32(optionKey), EventHotKeyID(signature: OSType(0x54444f21), id: 3),
+                            GetApplicationEventTarget(), 0, &grabKey)
     }
 }
 

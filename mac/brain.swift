@@ -15,6 +15,7 @@ final class Brain {
         ("open_home", "go to the welcome screen"), ("open_tasks", "see the to-do list, chores, homework"),
         ("open_dates", "see deadlines, calendar, what is coming up"), ("open_progress", "see goals, stats, how I am doing"),
         ("open_notes", "see my notes or memory"), ("open_build", "go to the drawing, 3D, design or making place"),
+        ("open_personal", "see fun things: basketball scores, movies, shows, books"), ("open_fitness", "see the workout or exercise"), ("open_council", "see the judges who argue a decision"),
         ("open_named", "open one task or date by name; detail = its name"), ("start_first", "start on the first task"),
         ("finish_task", "a task is already done; detail = the task"), ("add_task", "something they still have to do, or remind me; detail = the task and any date said"),
         ("next", "next one or skip"), ("previous", "previous one"), ("back", "go back"), ("close", "close or cancel this"), ("undo", "undo the last change, that was a mistake"),
@@ -36,7 +37,7 @@ final class Brain {
     ]
     // only what makes sense on the page they are looking at: a short list gives better and faster picks
     static func choices(_ build: Bool) -> [(String, String)] {
-        let shared: Set = ["ignore", "open_home", "open_tasks", "open_dates", "undo", "close", "stop_listening", "settings", "dark", "light"]
+        let shared: Set = ["ignore", "open_home", "open_tasks", "open_dates", "open_personal", "open_fitness", "open_council", "undo", "close", "stop_listening", "settings", "dark", "light"]
         return actions.filter { build ? $0.0.hasPrefix("build_") || shared.contains($0.0) : !$0.0.hasPrefix("build_") }
     }
     static func rules(_ build: Bool) -> String {
