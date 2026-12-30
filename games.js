@@ -1,4 +1,4 @@
-/* The games in Play that move: Worm rider, Web swing, Buzzer beater and Desk drums. play.js draws the dots, these say where they go. */
+/* The games in Play that move: Worm rider, Web swing and Buzzer beater. These are the rules; the pictures are made in real/. */
 
 /* ---------- Worm rider ----------
    You wait on a dune. The worm comes, you hook it as it passes, and then you ride: pulling the hooks keeps it out of the sand but makes it slow to turn,
@@ -13,7 +13,10 @@ let wind=PLAY.hum('bandpass',500,.6),deep=PLAY.hum('lowpass',70,1.2);
 // a rock or a patch of spice in each square of the desert, always in the same place
 const cells=new Map(),cell=(i,j)=>{const k=i+','+j;let c=cells.get(k);if(c!==undefined)return c;const r=(a)=>{const v=Math.sin(i*127.1+j*311.7+a*74.7)*43758.5453;return v-Math.floor(v)},x=(i+.2+.6*r(1))*92,z=(j+.2+.6*r(2))*92,q=r(3);c=null;if(Math.hypot(x,z)>210){if(q<.36)c={k,rock:1,x,z,r:7+r(4)*11,h:14+r(5)*30,v:r(6)*3|0};else if(q>.8)c={k,x,z,r:11}}cells.set(k,c);if(cells.size>900)cells.clear();return c};
 const round_=(x,z,m)=>{const a=Math.round(x/92-.5),b=Math.round(z/92-.5),L=[];for(let i=a-m;i<=a+m;i++)for(let j=b-m;j<=b+m;j++){const c=cell(i,j);if(c)L.push(c)}return L};
-const smooth=(x,z)=>(dune(x,z)*2+dune(x+8,z)+dune(x-8,z)+dune(x,z+8)+dune(x,z-8))/6,along=u=>{const f=(u+s.run%SP)/SP,L=s.trail,i=Math.min(L.length-2,Math.floor(f)),k=lim(f-i,0,1),a=L[L.length-1-i],b=L[L.length-2-i];return[mix(a[0],b[0],k),mix(a[1],b[1],k)]};
+const smooth=(x,z)=>(dune(x,z)*2+dune(x+8,z)+dune(x-8,z)+dune(x,z+8)+dune(x,z-8))/6,// where the body is, u metres behind the mouth. the trail has a point every SP metres, and a smooth curve goes through them.
+// past the last point it carries on the way the head is going, so nothing ever jumps when a new point is added
+ at_=i=>{const L=s.trail,n=L.length-1;if(i<=n)return L[Math.max(0,i)];const q=(i-n+(s.laid||0))*SP-s.run;return[s.x+Math.sin(s.a)*q,s.z-Math.cos(s.a)*q]},
+ along=u=>{const f=s.trail.length-1-(s.laid||0)+(s.run-u)/SP,i=Math.floor(f),k=f-i,a=at_(i-1),b=at_(i),c=at_(i+1),d=at_(i+2),g=j=>b[j]+.5*k*(c[j]-a[j]+k*(2*a[j]-5*b[j]+4*c[j]-d[j]+k*(3*(b[j]-c[j])+d[j]-a[j])));return[g(0),g(1)]};
 const girth=u=>R*(u<9?.72+.28*Math.sqrt(u/9):u>LEN-70?Math.max(.12,(LEN-u)/70)**.7:1);
 // the middle of the body at u metres behind the mouth
 function mid(u){const [x,z]=along(u),head=Math.exp(-u*u/500),rise=mix(-1.1,.34,s.up)*R,w=Math.max(0,(u-46)/60);return[x,smooth(x,z)+rise+head*(s.mode==='call'?10+7*ease((s.z+190)/170):2.6*s.up)+Math.sin(u*.062-s.t*1.1)*R*Math.min(.95,w)-w*1.1,z]}
@@ -40,7 +43,7 @@ function step(dt){s.t+=dt;const lost=s.mode==='lost',d0=dt;if(lost)dt*=.4;
   s.bore-=dt*I;if(I>.5&&s.bore<0){s.bore=1.1+Math.random()*1.6;const q=85+Math.random()*45,w=(Math.random()-.5)*46;s.strikes.push({x:s.x+Math.sin(s.a)*q-Math.cos(s.a)*w,z:s.z-Math.cos(s.a)*q-Math.sin(s.a)*w,t:0})}
   const lap=Math.floor(s.dist/3200),q=s.dist%3200;if(q>500&&s.say!==lap+'a'){s.say=lap+'a';PLAY.note('The storm','Turn the way it pushes you',2.6)}if(q>3000&&s.say!==lap+'b'){s.say=lap+'b';PLAY.note('You are through','The desert is quiet, for a while',3.4);sfx(t=>[196,247,294,392].forEach((f,i)=>tone(t+i*.09,f,f,2,.12,'sine',.3)))}}
  for(const q of s.strikes){q.t+=dt;if(q.t>1.25&&!q.hit){q.hit=1;s.flash=1;sfx(t=>{rush(t,.09,.7,'highpass',1800);rush(t+.05,1.6,.5,'lowpass',160,.8)});burst([q.x,dune(q.x,q.z),q.z],160,16,PALE,{s:.2,l:.9});const p=seat().p;if(s.mode==='ride'&&(Math.hypot(q.x-s.x,q.z-s.z)<11||Math.hypot(q.x-p[0],q.z-p[2])<10))lose('Struck','Keep out of the rings')}}s.strikes=s.strikes.filter(q=>q.t<1.6);s.flash*=Math.exp(-dt*7);
- const m=s.sp*dt;s.x+=Math.sin(s.a)*m;s.z-=Math.cos(s.a)*m;s.run+=m;while(Math.floor(s.run/SP)>(s.laid||0)){s.laid=(s.laid||0)+1;s.trail.push([s.x,s.z]);if(s.trail.length>LEN/SP+24)s.trail.shift()}
+ const m=s.sp*dt;s.x+=Math.sin(s.a)*m;s.z-=Math.cos(s.a)*m;s.run+=m;while(Math.floor(s.run/SP)>(s.laid||0)){s.laid=(s.laid||0)+1;const q=s.run-s.laid*SP;s.trail.push([s.x-Math.sin(s.a)*q,s.z+Math.cos(s.a)*q]);if(s.trail.length>LEN/SP+24)s.trail.shift()}
  spray(dt);PLAY.ac()&&(wind.to(s.mode==='call'?.05:.07+.2*I,420+s.sp*9+I*300),deep.to(s.mode==='call'?.9*ease(1-Math.abs(s.z-10)/260):lost?.12:.34,60+s.sp));
  camera(d0,dt);
  if(lost){s.lt+=d0;const g=dune(s.rider[0],s.rider[2])+.3;s.rv[1]-=15*dt;s.rider=V.add(s.rider,s.rv,dt);if(s.rider[1]<g){s.rider[1]=g;if(s.rv[1]<-3)burst(s.rider,60,5,SAND,{s:.12});s.rv=[s.rv[0]*.6,-s.rv[1]*.25,s.rv[2]*.6]}if(s.lt>1.7&&!PLAY.ended()){const d=Math.round(s.dist),r=PLAY.record('worm',d);PLAY.over(s.why,`${d.toLocaleString()} m${s.spice?`, ${many(s.spice,'patch')} of spice`.replace('patchs','patches'):''}. ${r?'Your longest ride yet':s.line}`)}}
@@ -48,7 +51,7 @@ function step(dt){s.t+=dt;const lost=s.mode==='lost',d0=dt;if(lost)dt*=.4;
 // sand thrown up where the body cuts through it
 let sprayed=0;function spray(dt){sprayed+=dt*(s.mode==='lost'?260:760);const n=sprayed|0;sprayed-=n;for(let i=0;i<n;i++){const u=Math.random()<.45?Math.random()*14:Math.random()*110,c=mid(u),r=girth(u),h=dune(c[0],c[2]),k=(h-c[1])/r;if(Math.abs(k)>1)continue;const [ax,az]=along(u),[bx,bz]=along(u+2),l=Math.hypot(ax-bx,az-bz)||1,T=[(ax-bx)/l,(az-bz)/l],q=Math.random()<.5?-1:1,w=Math.sqrt(1-k*k)*r;bit([c[0]-T[1]*q*w,h+.2,c[2]+T[0]*q*w],[-T[1]*q*(3+Math.random()*7)+T[0]*s.sp*.25,3+Math.random()*(u<14?11:6),T[0]*q*(3+Math.random()*7)+T[1]*s.sp*.25],SAND,{s:.2,l:.6+Math.random()*.9,k:.75})}}
 function camera(dt,w){let e,l,roll=0;if(s.mode==='call'){const h=mid(4),d=Math.hypot(h[0],h[2]);e=[0,dune(0,0)+2.3,0];l=V.add(h,[0,1,0]);if(s.t<1.7&&!o.again)l=V.mix([s.x*.6,9,-60],l,ease(s.t/1.7));s.shake=Math.max(s.shake,lim(1-d/130,0,1)*.6)}
- else{const q=s.mode==='lost'?{p:s.rider,T:s.lT,X:s.lX}:seat();if(s.mode==='ride'){s.lT=q.T;s.lX=q.X}if(s.mode==='lost'){e=[cam.x,Math.max(cam.y,dune(cam.x,cam.z)+2),cam.z];l=s.rider}else{const p=V.add(V.add(q.p,q.T,-7),[0,1,0],3.7-.8*(1-s.up));p[1]=Math.max(p[1],dune(p[0],p[2])+1.6);e=p;l=V.add(V.add(q.p,q.T,34),[0,1,0],.5);roll=-s.steer*.09-s.bal*.05;const k=ease(s.mt/1.15);if(k<1){e=V.mix(V.add(V.mix([0,dune(0,0)+2.3,0],p,k),[0,1,0],Math.sin(k*Math.PI)*7),p,k);l=V.mix(V.add(mid(8),[0,2,0]),l,k)}}}
+ else{const q=s.mode==='lost'?{p:s.rider,T:s.lT,X:s.lX}:seat();if(s.mode==='ride'){s.lT=q.T;s.lX=q.X}if(s.mode==='lost'){e=[cam.x,Math.max(cam.y,dune(cam.x,cam.z)+2),cam.z];l=s.rider}else{/* the eye rides along with the body, so only turns and bumps are smoothed */if(s.sp0&&s.mt>1.2)for(const i of[0,2]){eye[i]+=q.p[i]-s.sp0[i];look[i]+=q.p[i]-s.sp0[i]}s.sp0=q.p;const p=V.add(V.add(q.p,q.T,-7),[0,1,0],3.7-.8*(1-s.up));p[1]=Math.max(p[1],dune(p[0],p[2])+1.6);e=p;l=V.add(V.add(q.p,q.T,34),[0,1,0],.5);roll=-s.steer*.09-s.bal*.05;const k=ease(s.mt/1.15);if(k<1){e=V.mix(V.add(V.mix([0,dune(0,0)+2.3,0],p,k),[0,1,0],Math.sin(k*Math.PI)*7),p,k);l=V.mix(V.add(mid(8),[0,2,0]),l,k)}}}
  const k=s.mode==='call'||s.mt<1.2?1:s.mode==='lost'?1-Math.exp(-dt*5):1-Math.exp(-dt*9);for(let i=0;i<3;i++){eye[i]+=(e[i]-eye[i])*(s.mode==='ride'&&s.mt>1.2?1-Math.exp(-dt*14):k);look[i]+=(l[i]-look[i])*k}s.shake*=Math.exp(-dt*3);const j=(s.shake*.5+(s.I||0)*.11+(s.mode==='ride'?.035:0));aim([eye[0]+Math.sin(s.t*37)*j,eye[1]+Math.sin(s.t*43+1)*j,eye[2]+Math.sin(s.t*31+2)*j],look);cam.roll=near(cam.roll,roll,5,dt)}
 const lens=()=>{cam.f=H*(.92-.1*lim((s.sp-25)/14,0,1))};
 const me={step,lens,tag:s,frames,seat,mid,round_,R,again:!!o.again,
@@ -61,7 +64,7 @@ const me={step,lens,tag:s,frames,seat,mid,round_,R,again:!!o.again,
 
 /* ---------- Web swing ----------
    A line leaves each hand and holds on to the nearest rock in that direction. While you hold it, it pulls and you swing. Let go at the right moment and you fly. */
-PLAY.MADE.swing=o=>{const {V,TAU,lim,near,cam,ray,bit,burst,sfx,tone,rush}=PLAY;
+PLAY.MADE.swing=o=>{const {V,TAU,lim,near,cam,ray,bit,burst,sfx,tone,rush,mine}=PLAY;
 const L_=V.norm([.45,.75,.35]),REACH=150,s={t:0,p:[0,7,6],v:[0,7,-21],lines:[null,null],yaw:0,pitch:0,mx:0,my:0,rings:0,got:new Set(),top:0,lost:0,shake:0,turn:0,aimed:null};
 const mid=z=>Math.sin(z*.0043)*46*Math.min(1,-z/300)+Math.sin(z*.0111)*14*Math.min(1,-z/300);
 // the same rocks every time you come back to a place, new ones as you go on
@@ -74,25 +77,28 @@ function pick(d,hand){let b=null,m=1e9;const c=[cam.x,cam.y,cam.z];for(const q o
  // where the line lands: on the rock where you point, or its nearest side
  const w=V.sub(c,b.c),B=V.dot(w,d),D=B*B-V.dot(w,w)+b.r*b.r;let p;if(D>0&&-B-Math.sqrt(D)>0)p=V.add(c,d,-B-Math.sqrt(D));else{const n=V.add(c,d,-B),q=V.norm(V.sub(n,b.c));p=V.add(b.c,q,b.r*form(q,b.v)*.97)}return{b,p}}
 function shoot(i,d){if(s.lost||PLAY.ended())return;const q=pick(d,i);if(!q){sfx(t=>rush(t,.1,.12,'highpass',3000));return}s.lines[i]={a:q.p,L:V.len(V.sub(q.p,s.p))*.97,t:0,far:V.len(V.sub(q.p,s.p))};if(!s.first)PLAY.calm();s.first=1;sfx(t=>{rush(t,.16,.3,'bandpass',2600,1.4);tone(t+.07,900,260,.09,.12,'triangle')});buzz()}
-function drop(i){const l=s.lines[i];if(!l)return;s.lines[i]=null;if(l.t>.15&&s.v[1]>0){s.v=V.mul(s.v,1.05);s.v[1]+=2.4}sfx(t=>tone(t,300,520,.06,.05,'triangle'))}
-let wind=PLAY.hum('bandpass',600,.5);
-function step(dt){s.t+=dt;if(!s.told){s.told=1;PLAY.note(o.again?'':'Hold a mouse button to swing',hOn?'Pinch with either hand, let go to fly':'Left button for the left hand, right for the right',4.5)}
+function drop(i){const l=s.lines[i];if(!l)return;s.lines[i]=null;if(l.t>.15&&s.v[1]>0){s.v=V.mul(s.v,1.05);s.v[1]+=2.4;if(s.v[1]>13&&!s.lines[1-i]&&!(s.flip<1))s.flip=0}sfx(t=>tone(t,300,520,.06,.05,'triangle'))}
+function step(dt){s.t+=dt;if(!s.told){s.told=1;PLAY.note(o.again?'':'Hold a mouse button to swing',hOn?'Pinch with either hand, let go to fly':'Left button for the left hand, right for the right. V changes the view',4.5)}
  if(!s.first&&s.t>.9&&s.t<4&&!s.lost){dt*=.16}// time waits for your first line
  const N=3;for(let k=0;k<N;k++){const h=dt/N;s.v[1]-=17*h;let on=0;for(const l of s.lines){if(!l)continue;l.t+=h;if(l.t<.09)continue;on=1;const w=V.sub(l.a,s.p),d=V.len(w),u=V.mul(w,1/d);l.L=Math.min(l.L,d);l.L=Math.max(l.L-9*h,Math.min(l.far*.5,l.L),7);if(d>l.L){const out_=-V.dot(s.v,u);if(out_>0)s.v=V.add(s.v,u,out_);s.v=V.add(s.v,u,(d-l.L)*26*h)}s.v=V.add(s.v,u,(u[1]>.1?17:6)*Math.min(1,d/22)*h)}
   // hanging on, you can lean the way you look. in the air only a little
   const f=[Math.sin(s.yaw+s.mx*.5),0,-Math.cos(s.yaw+s.mx*.5)];s.v=V.add(s.v,f,(on?9:2.2)*h);const sp=V.len(s.v),mx=66;s.v=V.mul(s.v,sp>mx?1-(sp-mx)/sp*h*4:1-.018*h);s.p=V.add(s.p,s.v,h);
   for(const q of rocks()){const w=V.sub(s.p,q.c),d=V.len(w),r=q.r*1.03+1.1;if(d<r){const u=V.mul(w,1/d),i=V.dot(s.v,u);s.p=V.add(q.c,u,r);if(i<0){s.v=V.add(s.v,u,-i*1.45);if(i<-9){s.shake=1;s.v=V.mul(s.v,.72);burst(V.add(q.c,u,q.r),50,9,COL.acct,{s:.14});sfx(t=>{tone(t,110,40,.25,.5);rush(t,.15,.3,'lowpass',500)});buzz()}}}}}
  for(let i=0;i<6;i++){const a=Math.floor((-s.p[2]-34)/52)+i-2,c=chunk(Math.max(0,a)).ring;if(c&&!s.got.has(c.k)){const was=s.p[2]-s.v[2]*dt;if(was>=c.z&&s.p[2]<c.z){if(Math.hypot(s.p[0]-c.x,s.p[1]-c.y)<9.5){s.got.add(c.k);s.rings++;s.v=V.add(s.v,V.norm(s.v),5);s.v[1]+=2;const n_=s.rings;sfx(t=>{const f=330*2**([0,2,4,7,9][n_%5]/12);tone(t,f,f,.5,.16);tone(t+.06,f*1.5,f*1.5,.5,.1)});for(let j=0;j<120;j++){const g=j/120*TAU;bit([c.x+Math.cos(g)*8.5,c.y+Math.sin(g)*8.5,c.z],[Math.cos(g)*8,Math.sin(g)*8,s.v[2]*.4],COL.hot,{s:.18,g:-2})}buzz()}else s.got.add(c.k)}}}
- s.top=Math.max(s.top,-s.p[2]);const sp=V.len(s.v),hd=Math.atan2(s.v[0],-s.v[2]);let d=hd-s.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.hypot(s.v[0],s.v[2])>5&&Math.abs(d)<2.2)s.yaw+=d*(1-Math.exp(-dt*1.6));s.pitch=near(s.pitch,Math.atan2(s.v[1],Math.hypot(s.v[0],s.v[2]))*.32+.06,2.5,dt);
- const aimx=PLAY.held('ArrowLeft','q')?-1:PLAY.held('ArrowRight','e')?1:s.ax||0;s.mx=near(s.mx,aimx,7,dt);s.my=near(s.my,s.ay||0,7,dt);cam.x=s.p[0];cam.y=s.p[1];cam.z=s.p[2];s.shake*=Math.exp(-dt*5);cam.yaw=s.yaw+s.mx*.75+Math.sin(s.t*50)*s.shake*.03;cam.pitch=lim(s.pitch-s.my*.5+Math.sin(s.t*44)*s.shake*.03,-1.2,1.2);
- const pullx=s.lines.reduce((a,l,i)=>a+(l&&l.t>.09?(i?-1:1):0),0);cam.roll=near(cam.roll,pullx*.13*lim(sp/40,0,1)+d*-.1,4,dt);if(PLAY.ac())wind.to(lim(sp/66,0,1)**2*.34,350+sp*16);
+ if(!s.lost)s.top=Math.max(s.top,-s.p[2]);const sp=V.len(s.v),hd=Math.atan2(s.v[0],-s.v[2]);let d=hd-s.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.hypot(s.v[0],s.v[2])>5&&Math.abs(d)<2.2)s.yaw+=d*(1-Math.exp(-dt*1.6));s.pitch=near(s.pitch,Math.atan2(s.v[1],Math.hypot(s.v[0],s.v[2]))*.32+.06,2.5,dt);
+ const aimx=PLAY.held('ArrowLeft','q')?-1:PLAY.held('ArrowRight','e')?1:s.ax||0;s.mx=near(s.mx,aimx,7,dt);s.my=near(s.my,s.ay||0,7,dt);cam.x=s.p[0];cam.y=s.p[1];cam.z=s.p[2];s.shake*=Math.exp(-dt*5);s.out=near(s.out??(mine().far?1:0),mine().far?1:0,6,dt);cam.yaw=s.yaw+s.mx*.75+Math.sin(s.t*50)*s.shake*.03;cam.pitch=lim(s.pitch-s.my*.5+Math.sin(s.t*44)*s.shake*.03,-1.2,1.2);
+ const pullx=s.lines.reduce((a,l,i)=>a+(l&&l.t>.09?(i?-1:1):0),0);cam.roll=near(cam.roll,pullx*.13*lim(sp/40,0,1)+d*-.1,4,dt);
+ if(s.out>.004){// from behind: a little above, and closer when a rock is in the way
+  const e=ray(W/2,H/2),up=[0,1,0],from=V.add(s.p,up,-.25);let far=(3.1+1.3*lim(sp/60,0,1))*s.out;for(const q of rocks()){const w=V.sub(from,q.c),b=-V.dot(w,e),c=V.dot(w,w)-(q.r*1.13+.6)**2;if(c<0)continue;const D=b*b-c,k=-b-Math.sqrt(Math.max(0,D));if(D>0&&k>0&&k<far)far=k}s.dist=near(s.dist??far,far,far<s.dist?6:3,dt);const c=V.add(V.add(from,e,-s.dist),up,(.25+.62*lim(s.dist/3,0,1))*s.out+.25*(1-s.out));cam.x=c[0];cam.y=c[1];cam.z=c[2];cam.roll*=1-.5*s.out}
  s.aimed=hOn||s.lost?null:pick(ray(s.cx??W/2,s.cy??H*.36));
  if(!s.lost&&s.p[1]<-74){s.lost=.01;s.lines=[null,null];sfx(t=>{tone(t,220,50,1.4,.3);rush(t,1.4,.2,'lowpass',400)})}if(s.lost){s.lost+=dt;if(s.lost>.7&&!PLAY.ended()){const m=Math.round(s.top),r=PLAY.record('swing',m);PLAY.over(r?'Your longest flight':'You fell',`${m.toLocaleString()} m${s.rings?`, ${many(s.rings,'ring')}`:''}${r?'':PLAY.best('swing')>m?`. Your best is ${PLAY.best('swing').toLocaleString()} m`:''}`)}}
  PLAY.set('p1',`${Math.max(0,Math.round(s.top)).toLocaleString()} m`);PLAY.set('p2',s.p[1]<-28?'Low. Look up and shoot':s.rings?many(s.rings,'ring'):PLAY.best('swing')?`Best ${PLAY.best('swing').toLocaleString()} m`:'')}
 const lens=()=>{cam.f=H*(.8-.16*lim((V.len(s.v)-20)/46,0,1))},rings=()=>{const o=[];for(let i=Math.floor((-s.p[2]-34)/52)-1,e=i+9;i<e;i++){const c=i<0?null:chunk(i).ring;if(c&&!s.got.has(c.k))o.push(c)}return o};
 const point=()=>ray(s.cx??W/2,s.cy??H*.36),me={step,lens,tag:s,rocks,rings,hd:()=>hOn?s.hd:null,
  down(x,y,b){s.cx=x;s.cy=y;shoot(b,point())},up(x,y,b){drop(b)},move(x,y){s.cx=x;s.cy=y;s.ax=lim((x/W-.5)*2,-1,1);s.ay=lim((y/H-.42)*2,-1,1)},
- key(k,on){const i={a:0,d:1,'ArrowUp':0,f:0,j:1}[k];if(i!==undefined)on?shoot(i,point()):drop(i);if(k===' '){if(on){s.alt=1-(s.alt??1);shoot(s.alt,V.norm(V.add(V.add([Math.sin(s.yaw),0,-Math.cos(s.yaw)],[0,1,0],.55),[Math.cos(s.yaw),0,Math.sin(s.yaw)],s.alt?.3:-.3)))}else drop(s.alt)}},
+ tools:()=>[['p_far',mine().far?'First person':'Third person']],act(a){if(a==='p_far'){mine().far=!mine().far;saveState();PLAY.panel()}},
+ order(q){const m=/^(?:go |switch |change |turn )?(?:to |on |in |into )?(?:the )?(third|3rd|first|1st)[ -]?person(?: (?:mode|view|camera))?$/.exec(q)||/^(?:show me|see) (my) (?:body|whole body|self)$/.exec(q);return m?()=>{const far=!/first|1st/.test(m[1]);if(!!mine().far!==far)me.act('p_far');return far?'Third person':'First person'}:null},
+ key(k,on){if(k==='v'){if(on)me.act('p_far');return}const i={a:0,d:1,'ArrowUp':0,f:0,j:1}[k];if(i!==undefined)on?shoot(i,point()):drop(i);if(k===' '){if(on){s.alt=1-(s.alt??1);shoot(s.alt,V.norm(V.add(V.add([Math.sin(s.yaw),0,-Math.cos(s.yaw)],[0,1,0],.55),[Math.cos(s.yaw),0,Math.sin(s.yaw)],s.alt?.3:-.3)))}else drop(s.alt)}},
  hands(L){const A=L.slice().sort((a,b)=>a.x-b.x),H_=[null,null];if(A.length>1){H_[0]=A[0];H_[1]=A[1]}else if(A.length){const h=A[0];H_[h.hand??(h.x>W/2?1:0)]=h}s.hd=H_;s.ax=s.ay=0;H_.forEach((h,i)=>{if(h){h.hand=i;if((h.on||h.f===0)&&!s.gr?.[i]&&!h.miss){(s.gr??=[])[i]=1;shoot(i,ray(h.x,h.y-H*.06))}else if(!h.on&&h.f>0&&s.gr?.[i]){s.gr[i]=0;drop(i)}}else if(s.gr?.[i]){s.gr[i]=0;drop(i)}})},
  done:()=>true};return me};
 
@@ -104,7 +110,7 @@ const SPOTS=[[0,4.3,'Free throw line'],[2.6,4.6,'Right elbow'],[-4.4,3.6,'Left w
 const s={n:0,t:0,ph:'set',clock:5,slow:1,crowd:0,jump:0,buzz:0,pos:[0,0,4.3],ball:[0,1.3,4],v:[0,0,0],hold:0,net:0,cam:[0,2,8],look:[...RIM],foe:[0,0,1.4],tag:0};
 let roar=PLAY.hum('bandpass',700,.35),low=PLAY.hum('lowpass',180,.8);
 const spot=()=>{if(s.n<SPOTS.length)return SPOTS[s.n];const a=(Math.random()-.5)*2.3,d=7.4+Math.random()*(1.5+Math.min(5,(s.n-8)*.4));return[Math.sin(a)*d,Math.max(.6,Math.cos(a)*d),`${Math.round(d*3.28)} feet out`]},win=()=>Math.max(.045,.1-s.n*.005)*(close_()?.65:1),close_=()=>near_()<1.4;
-function set(){const p=spot();s.at=p;s.pos=[p[0],0,p[1]];s.ph='set';s.t=0;s.clock=5;s.slow=1;s.hold=0;s.meter=0;s.flick=[];s.net=0;s.buzz=0;s.hit=s.board=0;s.made=0;s.low=9;const d=V.norm([-p[0],0,-p[1]]);s.foe=V.add(s.pos,d,Math.max(3.1,Math.min(5.2,Math.hypot(p[0],p[1])-.9)));s.mark=[...s.pos];s.fl=0;s.jumped=0;PLAY.note(s.n?p[2]:'Down one, five seconds',s.n?`${many(s.n,'shot')} in a row`:hOn?'Raise your hand and flick your wrist':'Flick the mouse up at the rim, or hold Space and let go on the mark',s.n?2:3.6)}
+function set(){const p=spot();s.at=p;s.pos=[p[0],0,p[1]];s.ph='set';s.force='';s.t=0;s.clock=5;s.slow=1;s.hold=0;s.meter=0;s.flick=[];s.net=0;s.buzz=0;s.hit=s.board=0;s.made=0;s.low=9;const d=V.norm([-p[0],0,-p[1]]);s.foe=V.add(s.pos,d,Math.max(3.1,Math.min(5.2,Math.hypot(p[0],p[1])-.9)));s.mark=[...s.pos];s.fl=0;s.jumped=0;PLAY.note(s.n?p[2]:'Down one, five seconds',s.n?`${many(s.n,'shot')} in a row`:hOn?'Raise one hand, then flick it up. A faster flick shoots harder':'Flick the mouse up at the rim, or hold Space and let go on the mark',s.n?2:3.6)}
 set();
 // the speed that drops it through the middle from here
 function perfect(from){const x=RIM[0]-from[0],z=RIM[2]-from[2],d=Math.hypot(x,z),h=RIM[1]-from[1],a=(d<5?56:d<8?52:48)*Math.PI/180,v=Math.sqrt(G*d*d/(2*Math.cos(a)**2*(d*Math.tan(a)-h)));return[x/d*Math.cos(a)*v,Math.sin(a)*v,z/d*Math.cos(a)*v]}
@@ -116,7 +122,7 @@ const meterGo=()=>{if(s.mt==null||s.ph!=='set')return;if(s.mt<.28){s.mt=null;ret
 // nobody flicks alike, so your usual flick is the right strength and what counts is doing it the same way again
 function even(k,v,first){const M=mine(),a=M[k]||lim(v,first*.3,first*3);M[k]=lim(mix(a,v,.25),first*.3,first*3);return v/a*1.15}
 // a swipe or a wrist flick: how fast it went up, and which way it leaned
-function flick(up,over){const p=lim(up,.35,2.4),e=p-1.15,w=win()*3.6,M=mine(),L=over-(M.lean||0),A=Math.abs(L);M.lean=lim(mix(M.lean||0,over,.25),-.45,.45);release(1+(Math.abs(e)<w?e*.02:Math.sign(e)*(.014+(Math.abs(e)-w)*.13)),(A<.3?L*.1:Math.sign(L)*(.03+(A-.3)*.7))*(1+Math.hypot(s.pos[0],s.pos[2])*.03))}
+function flick(up,over){const p=lim(up,.35,2.4),e=p-1.15,w=win()*3.6;s.force=`Power ${Math.round(up/1.15*100)}% of your usual flick, ${Math.abs(e)<w?Math.abs(e)<.12?'right on':'close enough':e<0?'too soft':'too hard'}`;const M=mine(),L=over-(M.lean||0),A=Math.abs(L);M.lean=lim(mix(M.lean||0,over,.25),-.45,.45);release(1+(Math.abs(e)<w?e*.02:Math.sign(e)*(.014+(Math.abs(e)-w)*.13)),(A<.3?L*.1:Math.sign(L)*(.03+(A-.3)*.7))*(1+Math.hypot(s.pos[0],s.pos[2])*.03))}
 function physics(h){const b=s.ball,v=s.v;v[1]-=G*h;for(let i=0;i<3;i++)b[i]+=v[i]*h;
  const bounce=(n,e)=>{const d=V.dot(v,n);if(d<0){for(let i=0;i<3;i++)v[i]-=n[i]*d*(1+e);return-d}return 0};
  // the iron
@@ -129,7 +135,7 @@ function physics(h){const b=s.ball,v=s.v;v[1]-=G*h;for(let i=0;i<3;i++)b[i]+=v[i
  if(B[1]<BR){B[1]=BR;const i=bounce([0,1,0],.74);v[0]*=.93;v[2]*=.93;if(i>.5){sfx(t=>tone(t,120,62,.11,Math.min(.5,i*.09)));if(!s.made)miss()}}}
 function score(){s.n++;s.won=0;const n=s.n;sfx(t=>rush(t,.32,.42,'bandpass',3400,.7,.02));setTimeout(()=>{if(PLAY.game()!==me)return;s.crowd=1;s.jump=1;burst([0,3.4,-1],300,6,LINE,{s:.05,l:2.2,g:-3});burst([0,3.4,-1],200,5,RED,{s:.05,l:2.4,g:-3});buzz()},140);s.ph='made';s.mt2=0;PLAY.record('buzzer',n);PLAY.note(s.clean?'Nothing but net':s.board?'Off the glass':'It drops',`${n} in a row${n===PLAY.best('buzzer')&&n>1?', your best':''}`,2.6)}
 function miss(){if(s.ph==='lost')return;s.ph='lost';s.lt=0;s.crowd=.12;const d=V.sub(s.ball,RIM);s.why=s.contest?'Contested':s.hit?'Off the iron':s.board?'Off the glass':Math.hypot(d[0],d[2])>1.5?'Nothing there':'Just missed'}
-function step(raw){s.t+=raw;const flying=s.ph==='fly',toRim=flying?V.len(V.sub(s.ball,RIM)):9;
+function step(raw){s.t+=raw;s.T=(s.T||0)+raw;const flying=s.ph==='fly',toRim=flying?V.len(V.sub(s.ball,RIM)):9;
  // time runs slowly once the ball is away, and almost stops at the rim
  s.slow=near(s.slow,flying?(toRim<.95?.24:.5):s.ph==='made'&&s.mt2<.5?.3:1,flying?7:5,raw);me.slow=s.slow;const dt=raw*s.slow;
  if(s.clock>0&&s.ph!=='made'&&s.t>(s.n?.9:1.8)){const was=Math.ceil(s.clock);s.clock=Math.max(0,s.clock-(flying?raw*.75:raw));if(Math.ceil(s.clock)<was&&s.clock>0)sfx(t=>tone(t,880,880,.05,flying?.03:.1,'square'));if(!s.clock){s.buzz=1;sfx(t=>{for(const f of[196,247])tone(t,f,f,.9,flying?.06:.13,'sawtooth',.01)});if(s.ph==='set'){s.ph='lost';s.lt=0;s.why='Too late';s.ball=V.add(s.ball,[0,-.1,0]);s.v=[0,0,0]}}}s.buzz=Math.max(0,s.buzz-raw*.6);
@@ -142,7 +148,7 @@ function step(raw){s.t+=raw;const flying=s.ph==='fly',toRim=flying?V.len(V.sub(s
  if(flying){s.ft+=dt;s.crowd=near(s.crowd,0,9,raw);if(s.ft<.35)s.jumped=Math.sin(Math.min(1,s.ft/.55)*Math.PI);if(s.ball[1]<2&&s.v[1]<0)miss();if(s.ft>6)miss()}else s.jumped=near(s.jumped||0,0,6,raw);
  if(s.ph==='made'){s.mt2+=raw;s.crowd=near(s.crowd,s.mt2<2?1:.5,3,raw);if(s.mt2>2.9)set()}if(s.ph==='lost'){s.lt+=raw;if(s.lt>1.25&&!PLAY.ended())PLAY.over(s.why,s.n?`${many(s.n,'shot')} in a row${s.n>=PLAY.best('buzzer')?', your best run':`. Your best is ${PLAY.best('buzzer')}`}`:PLAY.best('buzzer')?`Your best is ${PLAY.best('buzzer')} in a row`:'Shoot before the clock runs out')}
  s.net=Math.max(0,s.net-dt*1.4);s.rim=Math.max(0,(s.rim||0)-raw*3);s.jump=near(s.jump,s.ph==='made'?1:.12*s.crowd,3,raw);if(PLAY.ac()){roar.to(s.crowd*.34,500+s.crowd*500);low.to(s.crowd*.3)}
- camera(raw);PLAY.set('p1',s.clock>0?s.clock.toFixed(1):'0.0');PLAY.set('p2',s.ph==='set'&&near_()<1.6?'Covered. Step aside with A and D':s.n?`${s.n} in a row`:PLAY.best('buzzer')?`Best ${PLAY.best('buzzer')}`:'')}
+ camera(raw);PLAY.set('p1',s.clock>0?s.clock.toFixed(1):'0.0');PLAY.set('p2',s.ph!=='set'&&s.force?s.force:hOn&&s.ph==='set'&&!(s.T-s.seen<.6)?'Show the camera one hand':hOn&&s.ph==='set'&&s.hy>.72?'Raise your hand, then flick it up':s.ph==='set'&&near_()<1.6?'Covered. Step aside with A and D':s.n?`${s.n} in a row`:PLAY.best('buzzer')?`Best ${PLAY.best('buzzer')}`:'')}
 const bob_=()=>Math.sin(s.t*2.2)*.008+Math.abs(Math.sin(s.t*7))*.018*Math.min(1,Math.abs(s.side||0));
 function camera(dt){const to=V.norm([-s.pos[0],0,-s.pos[2]]),sd=[-to[2],0,to[0]];let e,l;if(s.ph==='set'){e=V.add(V.add(V.add(s.pos,to,-.2),sd,-.03),[0,1,0],1.76-.05*(1-(s.lift||0))+bob_());l=V.add(RIM,[0,1,0],-.55-.25*(s.lift||0));if(s.t<dt*2)s.cam=e,s.look=l}else if(s.ph==='fly'){const k=ease(s.ft/1.1);e=V.add(V.mix(s.camfrom,V.add(RIM,V.add(V.mul(to,-2.3),sd,1.35)),k*.92),[0,1,0],-.55*k);l=V.mix(s.ball,RIM,.35)}else{const a=(s.mt2||s.lt||0)*.25;e=V.add(V.add(RIM,V.add(V.mul(to,-2.6),sd,1.5+a)),[0,1,0],-.9);l=s.ph==='made'?V.add(RIM,[0,-.35,0]):V.mix(RIM,s.ball,.1)}
  const k=1-Math.exp(-dt*(s.ph==='set'?6:5));for(let i=0;i<3;i++){s.cam[i]+=(e[i]-s.cam[i])*k;s.look[i]+=(l[i]-s.look[i])*(1-Math.exp(-dt*8))}const j=(s.jump>.5?.012:0);aim([s.cam[0]+Math.sin(s.t*31)*j,s.cam[1]+Math.sin(s.t*37)*j,s.cam[2]],s.look)}
@@ -155,70 +161,5 @@ const me={step,lens,tag:s,slow:1,meterUp,re:set,near_,win,
   for(let i=0;i<k.length;i++)for(let j=i+1;j<k.length;j++){const d=(k[j][0]-k[i][0])/1000;if(d<.036)continue;const u=(k[i][2]-k[j][2])/H/d;if(u>up){up=u;ov=(k[j][1]-k[i][1])/H/d}break}if(up>.5)flick(even('flick',up,2.8),ov/Math.max(.5,up));else PLAY.note('Flick up','Faster, and let go at the top',1.4)},
  key(k,on){if(k===' '||k==='ArrowUp')on?meterUp():meterGo()},
  // a wrist flick: the hand rises fast and then stops
- hands(L){const h=L.find(q=>!q.miss);if(!h)return;const n=performance.now();s.hk=(s.hk||[]).filter(q=>n-q[0]<260);s.hk.push([n,h.x,h.y]);s.ready=near(s.ready||0,lim(1.25-h.y/H*1.3,0,1),.5,1);if(s.ph!=='set'||s.hk.length<3)return;const k=s.hk,v=(i)=>(k[i-1][2]-k[i][2])/H/Math.max(.012,(k[i][0]-k[i-1][0])/1000);let top=0,at=0;for(let i=1;i<k.length;i++)if(v(i)>top){top=v(i);at=i}if(top>1.05&&v(k.length-1)<top*.55){const a=k[Math.max(0,at-1)],b=k[at];flick(even('wrist',top,1.9),(b[1]-a[1])/Math.max(20,a[2]-b[2])*.5);s.hk=[]}},
+ hands(L){const h=L.find(q=>!q.miss);if(!h)return;const n=performance.now();s.seen=s.T;s.hy=h.y/H;s.hk=(s.hk||[]).filter(q=>n-q[0]<260);s.hk.push([n,h.x,h.y]);s.ready=near(s.ready||0,lim(1.25-h.y/H*1.3,0,1),.5,1);if(s.ph!=='set'||s.hk.length<3)return;const k=s.hk,v=i=>{const j=Math.max(0,i-2);return(k[j][2]-k[i][2])/H/Math.max(.024,(k[i][0]-k[j][0])/1000)};let top=0,at=0;for(let i=1;i<k.length;i++)if(v(i)>top){top=v(i);at=i}if(top>.95&&v(k.length-1)<top*.55){const a=k[Math.max(0,at-1)],b=k[at];flick(even('wrist',top,1.9),(b[1]-a[1])/Math.max(20,a[2]-b[2])*.5);s.hk=[]}},
  order:q=>/^shoot(?: it)?$/.test(q)?()=>{s.meter=.8;s.mt=0;meterGo();return''}:null,done:()=>s.lt>6};return me};
-
-/* ---------- Desk drums ----------
-   Tap the desk, press the keys or hit them with the mouse. Tap a rhythm and stop: it works out the beat and keeps playing it, and whatever you add on top stays. */
-PLAY.MADE.drums=o=>{const {V,TAU,lim,mix,near,cam,aim,see,ray,sfx,mine}=PLAY;
-const ac=()=>PLAY.ac(),PALE=()=>COL.acct,K={kick:{n:'Kick',k:'a',p:[0,.42,-.35],r:.46,h:.4,up:0},snare:{n:'Snare',k:'s',p:[-.48,.72,.22],r:.29,h:.15},hat:{n:'Hi-hat',k:'d',p:[-1.08,.98,.02],r:.3,c:1},open:{n:'Open hat',k:'f',p:[-1.08,.98,.02],r:.3,c:1,on:'hat'},high:{n:'High tom',k:'g',p:[-.27,1.06,-.5],r:.24,h:.24},mid:{n:'Low tom',k:'h',p:[.33,1.04,-.5],r:.28,h:.27},floor:{n:'Floor tom',k:'j',p:[.82,.68,.2],r:.34,h:.42},crash:{n:'Crash',k:'k',p:[-.86,1.52,-.78],r:.42,c:1},ride:{n:'Ride',k:'l',p:[1.08,1.36,-.62],r:.5,c:1}},IDS=Object.keys(K),BY=Object.fromEntries(IDS.map(i=>[K[i].k,i]));
-const s={t:0,L:[],free:[],len:0,at:0,beats:0,bpm:0,lit:{},q:[],loop:true,last:-9,taps:'',lay:0,play:-1};
-const clk=()=>s.t+(s.now?lim((performance.now()-s.now)/1000,0,.04):0);// between two pictures the clock keeps going, so a hit lands when you made it
-/* the sounds */
-function sound(k,v,d=0){sfx(now=>{const t=now+Math.max(0,d),{tone,rush}=PLAY;v=.25+.75*v;
- if(k==='kick'){tone(t,165,44,.34,.95*v);tone(t,900,120,.02,.3*v,'triangle')}
- else if(k==='snare'){tone(t,235,170,.12,.4*v,'triangle');rush(t,.17,.5*v,'highpass',1500);rush(t,.07,.35*v,'bandpass',3800,1)}
- else if(k==='hat'){rush(t,.05,.34*v,'highpass',7600,1);for(const f of[6100,8300])tone(t,f,f,.03,.02*v,'square')}
- else if(k==='open'){rush(t,.36,.3*v,'highpass',7000,1)}
- else if(k==='high')tone(t,300,165,.26,.6*v),rush(t,.04,.12*v,'bandpass',1200);else if(k==='mid')tone(t,215,115,.32,.65*v),rush(t,.04,.12*v,'bandpass',900);else if(k==='floor')tone(t,140,72,.42,.75*v),rush(t,.05,.12*v,'bandpass',600);
- else if(k==='crash'){rush(t,1.7,.34*v,'highpass',4200,.6);rush(t,.5,.2*v,'bandpass',5200,.5)}
- else if(k==='ride'){rush(t,.55,.13*v,'highpass',6200,1);for(const f of[3150,4730,5890])tone(t,f,f,.5,.035*v,'triangle')}})}
-const show=(k,v,mine_)=>{const id=K[k].on||k;s.lit[id]={t:clk(),v,mine:mine_,k};const d=K[k],p=d.p;for(let i=0;i<26+44*v;i++){const a=Math.random()*TAU,r=Math.sqrt(Math.random())*d.r;if(k!=='kick'&&!d.c)PLAY.bit([p[0]+Math.cos(a)*r,p[1]+.02,p[2]+Math.sin(a)*r],[Math.cos(a)*(.3+v*.8),(.8+Math.random()*2.4)*(.4+v),Math.sin(a)*(.3+v*.8)],mine_?COL.hot:PALE(),{s:.016,l:.7,g:-4.2,k:mine_?1:.7})}};
-// you hit something
-function hit(k,v=.8,late=0){sound(k,v);show(k,v,true);const t=clk()-late;s.last=t;s.told=1;if(!s.loop)return;if(!s.len){s.free.push({k,v,t});return}
- // into the loop: pulled most of the way to the nearest sixteenth
- const g=s.len/s.beats/4,x=((t-s.at)%s.len+s.len)%s.len,q=Math.round(x/g)*g,y=(mix(x,q,.8)+s.len)%s.len;if(!s.L.some(h=>h.k===k&&Math.abs(((h.x-y+s.len*1.5)%s.len)-s.len/2)<g*.45)){if(t-(s.layAt??-99)>s.len){s.lay++}s.layAt=t;s.L.push({k,v,x:y,lay:s.lay,skip:t+g})}}
-// the beat hiding in what you tapped: the tempo whose half beats land closest to your taps
-function tempo(T){let b=[1e9,0];for(let m=66;m<=168;m+=.5){const h=30/m;let e=0,off=0;for(let i=0;i<4;i++){off=0;for(const x of T){const d=(x-off)/h;off+=(d-Math.round(d))*h/T.length}}let on=0;for(const x of T){const d=(x-off)/h,q=Math.round(d),f=Math.abs(d-q),f4=Math.abs(d*2-Math.round(d*2))/2;e+=Math.min(f,f4+.07);if(q%2===0&&f<.2)on++}e=e/T.length+.05*Math.abs(Math.log2(m/104))-.05*on/T.length;if(e<b[0])b=[e,m]}return b[1]}
-function close(at){const F=s.free;if(F.length<3)return false;const T=F.map(h=>h.t-F[0].t),m=tempo(T),beat=60/m,span=T.at(-1)+beat*.45,n=[2,4,8,12,16,24,32].find(n=>n*beat>=span)||32;s.beats=n;s.bpm=Math.round(m);s.len=n*beat;s.at=F[0].t+Math.ceil((clk()+.03-F[0].t)/beat)*beat;s.lay=1;s.L=[];const g=beat/4;for(const h of F){const x=h.t-F[0].t;s.L.push({k:h.k,v:h.v,x:(mix(x,Math.round(x/g)*g,.8)+s.len)%s.len,lay:1})}s.free=[];s.layAt=-99;s.next=clk();PLAY.note(`${s.bpm} beats a minute`,'Keep tapping to add to it',2.6);PLAY.panel();return true}
-function clear(){s.L=[];s.free=[];s.len=0;s.lay=0;s.q=[];PLAY.panel()}
-function less(){if(s.free.length){s.free=[];return}const m=Math.max(0,...s.L.map(h=>h.lay));s.L=s.L.filter(h=>h.lay<m);s.lay=m-1;if(!s.L.length)clear()}
-function step(dt){s.t=Math.max(s.t+dt,s.now&&dt<.05?clk():0);s.now=performance.now();const t=s.t;
- if(!s.told&&!s.said&&!s.teach){s.said=1;PLAY.note(o.again?'':'Tap your desk',mac?'Or use the keys A to L, or click a drum':'Use the keys A to L, or click a drum',6)}
- if(!s.len&&s.loop&&s.free.length>=4){const F=s.free,gaps=F.slice(1).map((h,i)=>h.t-F[i].t).sort((a,b)=>a-b),slow=gaps[gaps.length-1];if(t-F.at(-1).t>Math.max(.95,Math.min(1.6,slow*1.6)))close()}else if(!s.len&&s.free.length&&t-s.free.at(-1).t>2.5)s.free=[];
- // the loop plays a little ahead, so a slow frame never makes it stumble
- if(s.len){const to=t+.1;for(const h of s.L){const n=Math.ceil((Math.max(s.next,t-.05)-s.at-h.x)/s.len),w=s.at+h.x+n*s.len;if(w<to&&w>=s.next&&!(h.skip>w)){sound(h.k,h.v*.9,w-t);s.q.push({k:h.k,v:h.v,w})}}s.next=to}
- s.q=s.q.filter(h=>{if(h.w<=t){show(h.k,h.v*.7,false);return false}return true});
- if(s.teach){const n=s.teach;if(n.L.length||!n.tries){PLAY.set('pa',`Tap your ${['kick','snare','hi-hat'][n.i]}`);PLAY.set('pb',`${4-n.L.length} more. ${['A fist, or the flat of your hand','A knuckle','A fingernail, or a pen'][n.i]}`)}}
- const a=.32*Math.sin(s.t*.13)*(s.t-s.last>6?1:.25);s.or=near(s.or||0,a,1,dt);aim([Math.sin(s.or)*.3,1.85,1.95],[0,1,-.6]);
- PLAY.set('p1',s.len?`${s.bpm}`:'');PLAY.set('p2',s.len?`beats a minute, ${many(new Set(s.L.map(h=>h.lay)).size,'layer')}`:s.free.length?'Listening for the beat':'')}
-const lens=()=>{cam.f=H*.98};
-const at=(x,y)=>{const e=[cam.x,cam.y,cam.z],d=ray(x,y);let b=null,m=1e9;for(const k of IDS){const q=K[k];if(q.on)continue;let t;if(k==='kick'){t=(q.p[2]+.24-e[2])/d[2];const p=V.add(e,d,t);if(t<=0||Math.hypot(p[0]-q.p[0],p[1]-q.p[1]-.05)>q.r)continue}else{t=(q.p[1]-e[1])/d[1];const p=V.add(e,d,t);if(t<=0||Math.hypot(p[0]-q.p[0],p[2]-q.p[2])>q.r*1.08)continue}if(t<m){m=t;b=k}}return b};
-/* taps on the desk. each tap is how strong it was, how low, middle and high, and how long it rang */
-const NAMES=['kick','snare','hat'],PLAIN={c:[[1,.86,.62,.42,.25,.1,.6],[.6,.85,1,.88,.62,.35,.45],[.2,.4,.66,.9,1,.85,.3]],w:[1,1,1,1,1,1,.5]},kit=()=>mine().kit||PLAIN,far=(a,b,w)=>Math.sqrt(a.reduce((q,v,i)=>q+((v-b[i])*w[i])**2,0));
-// the hand the camera saw last, and the drum nearest to it
-const under=()=>{const n=performance.now(),L=(s.seen||[]).filter(h=>n-h.n<260);if(!L.length)return null;const h=L.sort((a,b)=>b.v-a.v)[0];let b=null,m=1e9;for(const k of IDS){if(K[k].on)continue;const q=see(K[k].p);if(!q)continue;const d=Math.hypot(q[0]-h.x,(q[1]-h.y)*.6);if(d<m){m=d;b=k}}return b};
-function tap(e,v){if(e==='on'){s.taps=v;if(v==='air')PLAY.note('Your earbuds play a little late','Bluetooth does that. The speakers or a cable feel tighter',5);if(!mine().kit)setTimeout(()=>{if(PLAY.game()===me&&!s.told&&!s.teach&&!hOn)teach()},v==='air'?5200:900);return}if(e==='denied')return PLAY.note('It cannot hear the desk','Allow the microphone for Today in System Settings. The keys A to L work without it',6);if(e==='broken')return PLAY.note('No microphone','The keys A to L still work',4);if(e!=='tap')return;
- for(const q of v.split(';')){const [p,...f]=q.split(',').map(Number);if(f.length<7||f.some(isNaN))continue;const n=performance.now();
-  // through the speakers it hears its own drums too. those are the ones that come right when a drum sounds
-  if(s.taps==='speakers'&&!s.teach){const t=clk(),own=[...Object.values(s.lit)].some(l=>t-l.t<.15)||s.q.some(h=>Math.abs(h.w-t)<.1);if(own&&p<.72)continue}
-  if(n-(s.air||0)<140)continue;
-  if(s.teach){learn(f,p);continue}
-  const k=hOn&&under()||(()=>{const C=kit();return NAMES[C.c.map(c=>far(c,f,C.w)).reduce((b,d,i,a)=>d<a[b]?i:b,0)]})();hit(k,lim(.3+p*.8,.35,1),.03)}}
-// four taps for each drum. what stays the same between them counts for more than what does not
-function learn(f,p){const T=s.teach;T.L.push(f);const k=NAMES[T.i];if(s.taps!=='speakers')sound(k,p);show(k,Math.max(.6,p),true);if(T.L.length<4)return;T.out[T.i]=T.L;T.L=[];const mean=L=>L[0].map((_,i)=>L.reduce((a,l)=>a+l[i],0)/L.length),done_=T.out.filter(Boolean),C=T.out.map(L=>L&&mean(L)),w=f.map((_,i)=>1/(.06+Math.sqrt(done_.reduce((a,L,j)=>{const m=mean(L);return a+L.reduce((b,l)=>b+(l[i]-m[i])**2,0)/L.length},0)/done_.length)));
- const same=C.findIndex((c,j)=>c&&j!==T.i&&far(c,C[T.i],w)<2.6);if(same>=0&&T.tries<2){T.tries++;T.out[T.i]=undefined;return PLAY.note(`That sounds like your ${same===2?'hi-hat':NAMES[same]}`,'Tap somewhere else, or with something harder, like a pen or a ring',1e9)}
- T.tries=0;if(++T.i>2){mine().kit={c:C,w};delete mine().taps;saveState();s.teach=null;s.told=1;PLAY.note('It knows your desk','Tap a beat, then stop. It will carry on',4)}else PLAY.note('Tap','',1e9)}
-const teach=()=>{clear();s.teach={i:0,L:[],out:[],tries:0};PLAY.note('Tap','',1e9);PLAY.panel()},leave=()=>{if(s.teach){s.teach=null;PLAY.calm(true);PLAY.panel()}};
-mac?.postMessage({taps:true});
-const me={step,lens,tag:s,K,tap,hit,close,
- idle:true,hd:()=>hOn?s.hd:null,key(k,on){if(!on)return;leave();if(BY[k])return hit(BY[k],.85);if(k===' '){if(!s.len)close()||PLAY.note('Tap a rhythm first','',1.4);else clear();return}if(k==='z'||k==='Backspace')less();if(k==='c')clear()},
- down(x,y){leave();const k=at(x,y);if(k)hit(k,.85)},
- // the camera says which drum. the desk says when, and in the air a quick stop on the way down does
- hands(L){const A=L.filter(h=>!h.miss).sort((a,b)=>a.x-b.x),H_=[null,null],n=performance.now();if(A.length>1){H_[0]=A[0];H_[1]=A[1]}else if(A.length)H_[A[0].x>W/2?1:0]=A[0];s.hd=H_;s.seen=[];for(const h of A){const w=h.dk,v=w?(h.y-w.y)/Math.max(12,n-w.n)*1000/H:0;h.dk={y:h.y,n,v,arm:w?.arm??true};if(v<.25)h.dk.arm=true;s.seen.push({x:h.x,y:h.y,n,v:Math.max(v,w?.v||0)});
-  const e=[cam.x,cam.y,cam.z],d=ray(h.x,h.y),k=at(h.x,h.y),q=k&&K[k].p;h.at=q&&k!=='kick'?[lim(V.add(e,d,(q[1]-e[1])/d[1])[0],q[0]-K[k].r,q[0]+K[k].r),q[1]+.1,q[2]+.05]:V.add(e,d,1.75);h.at[2]=Math.min(h.at[2],.7);
-  if(w&&w.v>.9&&v<w.v*.55&&h.dk.arm){h.dk.arm=false;const k=at(h.x,h.y)||under();if(k){s.air=n;hit(k,lim(w.v*.38,.45,1),.02)}}}},
- tools:()=>[...(mac?[['p_teach','Teach it my desk']]:[]),['p_loop',s.loop?'Stop looping':'Loop what I tap'],...(s.len?[['p_less','Take the last part off'],['p_clear','Start over']]:[])],
- act(a){if(a==='p_teach')teach();if(a==='p_loop'){s.loop=!s.loop;if(!s.loop)clear();PLAY.panel()}if(a==='p_less'){less();PLAY.panel()}if(a==='p_clear')clear()},
- lab:()=>'',end(){mac?.postMessage({taps:false})},order:q=>/^(?:clear(?: (?:it|the beat|the loop))?|start over|stop the beat|new beat)$/.test(q)?()=>{clear();return''}:/^(?:take (?:it|that) off|undo(?: that)?|take the last part off)$/.test(q)?()=>{less();return''}:/^(?:teach(?: it)?(?: my desk)?|learn my (?:desk|taps))$/.test(q)?()=>{teach();return''}:null};
-return me};

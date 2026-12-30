@@ -1,5 +1,5 @@
 /* Web swing, as it looks: floating rock with moss and pines above a sea of cloud, and your own two gloves. */
-REAL.MAKE.swing=async A=>{const {T,U,V3,TRI,AO,std,phys,tex,bump,NOISE}=A,{V,lim,mix,ease,near,TAU,cam:C}=PLAY,K=REAL.kit;
+REAL.MAKE.swing=async A=>{const {T,U,V3,TRI,AO,std,phys,tex,bump,NOISE}=A,{V,lim,mix,ease,near,TAU,cam:C}=PLAY,K=REAL.kit,Q=REAL.people;await Q.load();
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(70,1,.06,1500),sky=await A.sky('real/sky-peaks.jpg',{k:1,cap:24});scene.add(sky.dome);scene.environment=sky.env;scene.environmentIntensity=.8;
 const SUN=V3(.8,.5,-.06).normalize(),sun=new T.DirectionalLight(new T.Color(1,.83,.62),7.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-95,right:95,top:95,bottom:-95,near:1,far:420});sun.shadow.bias=-.0006;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
 /* rock */
@@ -38,6 +38,24 @@ const glove=phys({roughness:.62,metalness:0,sheen:.8,sheenRoughness:.4,sheenColo
 // the weave is given in the hand's own directions, close enough to the picture's for so fine a pattern
 {const f=glove.onBeforeCompile;glove.onBeforeCompile=s=>{f(s);s.fragmentShader=s.fragmentShader.replace('normalMatrix_(t_)','t_')}}
 const H_=[K.hand(glove,true,.0014),K.hand(glove,false,.0014)];H_.forEach(h=>scene.add(h.root));
+/* the rest of you, in the same suit. from inside you only see your own chest and legs */
+const inside={value:1},suit=(()=>{const M=Q.maps();return phys({roughness:.6,sheen:.7,sheenRoughness:.4,sheenColor:new T.Color(.45,.28,.24)},{u:{tN:{value:weave},tB:{value:tW},tC:{value:M.crease},inside},vh:Q.VH,vp:Q.VP,fh:Q.FH+'uniform float inside;float h_,ln_,eye_;',f:[
+ ['#include <map_fragment>',`float x=abs(vR.x),y=vR.y,z=vR.z;if(inside>.5&&(y>1.43||x>.20))discard;vec3 w_=w3();vec4 cw=t3(tB,2.2,w_);h_=t3(tN,5.,w_).a*.4+t3(tC,2.6,w_).a*1.2;
+  // red over the head, the shoulders, the arms and the boots; dark down the sides and the legs
+  float arm=smoothstep(.20,.215,x),wa=((x-.409)*.752-(y-1.281)*.632),red_=max(max(smoothstep(-.004,.004,y-1.265-x*.75+.09*smoothstep(.0,.13,x)),step(1.52,y)),max(arm*smoothstep(.022,.018,abs(vRN.z)*.0+abs(dot(vR-vec3(sign(vR.x)*.409,1.281,-.02),vec3(0.,.0,1.))+.0)),smoothstep(-.004,.004,.40+.05*smoothstep(.0,.05,z)-y)));red_=max(red_,smoothstep(.052,.048,x)*step(.97,y));red_=max(red_,smoothstep(.006,-.006,abs(y-1.0)-.022));
+  ln_=smoothstep(.085,.045,cw.x)*red_;vec3 rd=vec3(.36,.012,.012)*(.75+.5*cw.z),dk=vec3(.020,.024,.036)*(.85+.4*cw.z),c=mix(dk,rd,red_);c=mix(c,vec3(.012),ln_);
+  // the eyes of the mask
+  eye_=0.;if(y>1.64&&z>.02){vec2 e=vec2(x-.034,y-1.712);e=mat2(.93,.36,-.36,.93)*e;float d=length(e/vec2(.0285,.0165+.004*smoothstep(-.01,.02,e.x)));eye_=smoothstep(1.,.94,d);c=mix(c,vec3(.008),smoothstep(1.26,1.18,d));c=mix(c,vec3(.80,.83,.86),eye_);}
+  c*=mix(.4,1.,vAO);diffuseColor.rgb=c;`],['#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.6,.3,ln_),.16,eye_);'],['#include <normal_fragment_maps>','if(eye_<.5)normal=lift(normal,h_-ln_*.6,.0022);'],...[Q.AOF]]})})();
+const man=Q.person({body:suit});scene.add(man.root);man.meshes.body.receiveShadow=false;let bd=null;
+// how the body hangs: along the line while it holds one, leaning into the air when it flies, legs swinging through
+function body(s,dt){const E=(q,k)=>1-Math.exp(-dt*k),f=[Math.sin(s.yaw),0,-Math.cos(s.yaw)],side=[Math.cos(s.yaw),0,Math.sin(s.yaw)],on=s.lines.filter(Boolean),sp=V.len(s.v),b=bd??={up:[0,1,0],k:0,t:0,h:[null,null]};
+ let up=[0,1,0];if(on.length){let d=[0,0,0];for(const l of on)d=V.add(d,V.norm(V.sub(l.a,s.p)));up=V.norm(V.add(V.norm(d),[0,1,0],.35))}else{const lean=lim(-s.v[1]/34,-.35,1)*lim(sp/24,0,1);up=V.norm(V.add([0,1,0],f,.35+lean*1.5))}
+ b.up=V.norm(V.mix(b.up,up,E(0,on.length?7:3.4)));b.k+=((on.length?lim(s.v[1]/22,-.75,1):lim(-s.v[1]/40,-.5,.35))-b.k)*E(0,4);b.t+=((on.length?.35:lim(.75-Math.abs(s.v[1])/40,0,1))-b.t)*E(0,4);
+ let U_=b.up,F_=V.norm(V.add(f,U_,-V.dot(f,U_)));if(s.flip<1){s.flip=Math.min(1,s.flip+dt/.85);const a=-TAU*ease(s.flip),c=Math.cos(a),q=Math.sin(a),u=U_;U_=V.add(V.mul(u,c),F_,-q);F_=V.add(V.mul(F_,c),u,q);b.t=Math.max(b.t,Math.sin(Math.PI*s.flip))}
+ const far=s.out>.5,o=V.add(s.p,[0,-.1,0],1),head=far?V.add(o,U_,.05):V.add(s.p,F_,-.10),chest=V.add(V.add(head,U_,-.262),F_,-.045),leg=V.norm(V.add(V.mul(U_,-1),F_,b.k*.95)),hip=V.add(chest,V.norm(V.add(V.mul(U_,-1),F_,b.k*.30)),.505),w=Math.sin(s.t*1.9)*.05;
+ const feet=[0,1].map(i=>{const q=i?1:-1,tuck=b.t*(i?.42:.20)+.06;return V.add(V.add(V.add(V.add(hip,leg,.84-tuck),side,q*.12),F_,(i?.16*b.t:-.10)+w*q),[0,-1,0],.09)});
+ return{hip,chest,head:V.add(head,F_,.03),feet,fwd:F_,side,up:U_,toes:[0,1].map(()=>V.norm(V.add(leg,F_,.35))),knee:[V.add(F_,side,-.25),V.add(F_,side,.25)],look:V.norm(V.add([Math.sin(C.yaw)*Math.cos(C.pitch),Math.sin(C.pitch),-Math.cos(C.yaw)*Math.cos(C.pitch)],F_,.4))}}
 const webM=phys({color:0xf4f4f0,roughness:.35,transmission:0,sheen:1,envMapIntensity:1.3,emissive:0x8a8f96,emissiveIntensity:.25}),lines=[0,1].map(()=>[K.rope(56,6,webM),K.rope(40,4,webM)]);lines.flat().forEach(r=>scene.add(r.mesh));
 // where it sticks: threads that spread over the stone
 const splat=[0,1].map(()=>{const P=[],I=[],q=(a,b,w)=>{const d=V.norm(V.sub(b,a)),x=[-d[1]*w,d[0]*w,0],o=P.length/3;for(const p of[V.add(a,x),V.sub(a,x),V.sub(b,x),V.add(b,x)])P.push(...p);I.push(o,o+1,o+2,o,o+2,o+3)};for(let i=0;i<13;i++){const a=i/13*TAU+Math.sin(i*7)*.2,l=.75+.5*Math.abs(Math.sin(i*3.7));q([0,0,.12],[Math.cos(a)*l,Math.sin(a)*l,-.12],.022);if(i%2)for(const f of[.35,.62]){const b=(i+1)/13*TAU;q([Math.cos(a)*l*f,Math.sin(a)*l*f,.04],[Math.cos(b)*l*f,Math.sin(b)*l*f,.04],.014)}}const m=new T.Mesh(A.geo(P,null,I),new T.MeshBasicMaterial({color:0xeeeeea,side:T.DoubleSide}));scene.add(m);return m});
@@ -45,20 +63,21 @@ const mark=new T.Mesh(new T.RingGeometry(.86,1,48),new T.MeshBasicMaterial({colo
 const D=K.dust(2600);scene.add(D.mesh);const SEED=PLAY.SEED;
 U.uSun.value.copy(SUN);let grip=[0,0],q4=[new T.Quaternion(),new T.Quaternion()],pos=[null,null];const M=new T.Matrix4(),X=V3(),Y=V3(),Z=V3(),a_=x=>V3(...x);
 function step(g,dt){const s=g.tag,sp=V.len(s.v);A.look(cam,C);U.uSun.value.copy(SUN);U.uFog.value.set(.00105,.016,-6,.6);U.uFogC.value.set(.3,.45,.7);U.uFogS.value.set(1.1,.8,.5);
- const f=[Math.sin(C.yaw),0,-Math.cos(C.yaw)],c=V.add(s.p,f,52),t=190/2048;sun.target.position.set(...c.map(v=>Math.round(v/t/8)*t*8));sun.position.copy(sun.target.position).addScaledVector(SUN,210);
+ const f=[Math.sin(C.yaw),0,-Math.cos(C.yaw)],_=A.sunAt(sun,V.add(s.p,f,52),SUN,210);
  const L=g.rocks();let n=0;for(const q of L){const m=boulder(n++),d=Math.hypot(q.x-s.p[0],q.y-s.p[1],q.z-s.p[2])-q.r;m.visible=true;m.geometry=d<75?HI[q.v]:LO[q.v];m.p.geometry=PI[q.v];m.position.set(q.x,q.y,q.z);m.scale.setScalar(q.r);m.castShadow=m.p.castShadow=d<150}for(;n<pool.length;n++)pool[n].visible=false;
  let i=0;for(const c of g.rings())if(i<6){const r=rings[i++];r.visible=true;r.position.set(c.x,c.y,c.z);r.rotation.z=s.t*.3}for(;i<6;i++)rings[i].visible=false;ringM.emissiveIntensity=6+1.5*Math.sin(s.t*3);
  // hands: low and ready, reaching along the line while it pulls
- const hd=g.hd();for(const i of[0,1]){const h=H_[i],l=s.lines[i],q=i?1:-1,cm=hd?.[i],fly=l&&l.t<.16;let w,to,up;
+ const hd=g.hd(),B=body(s,dt),far=s.out>.5,far_=far;inside.value=far?0:1;let J=null;if(far){B.hands=[0,1].map(i=>{const l=s.lines[i],q=i?1:-1,cm=hd?.[i],S=V.add(V.add(B.chest,B.side,q*.19),B.up,.02);let d;if(l)d=V.norm(V.sub(l.a,S));else if(cm&&!cm.miss)d=PLAY.ray(cm.x,cm.y);else d=V.norm(V.add(V.add(V.mul(B.side,q*.85),B.up,-.30+.25*Math.sin(s.t*2+i*2)*.4+(s.lines[1-i]?-.35:.25)),B.fwd,.35));const t=V.mul(d,l?.545:.46);bd.h[i]=bd.h[i]?V.mix(bd.h[i],t,1-Math.exp(-dt*(l?24:8))):t;return V.add(S,bd.h[i])});B.elbow=[0,1].map(i=>V.add(V.mul(B.up,-1),B.side,i?.7:-.7));J=man.at(B)}else{bd.h=[null,null];B.hands=[V.add(B.chest,B.side,-.5),V.add(B.chest,B.side,.5)];man.at(B)}
+ for(const i of[0,1]){const h=H_[i],l=s.lines[i],q=i?1:-1,cm=hd?.[i],fly=l&&l.t<.16;let w,to,up;
   const eye=[C.x,C.y,C.z],R=(x,y)=>PLAY.ray(W/2+x*H,y*H),right=[Math.cos(C.yaw),0,Math.sin(C.yaw)],bob=Math.sin(s.t*2.1+i*2)*.006;
   if(cm&&!cm.miss){w=V.add(eye,PLAY.ray(cm.x,Math.min(H*1.02,cm.y+H*.16)),.52);to=l?V.norm(V.sub(l.a,w)):R(0,.3);up=[0,1,0]}
   else if(l){const d=V.norm(V.sub(l.a,eye)),b=R(q*.27,.78);w=V.add(eye,V.norm(V.add(b,d,.38)),.47-.03*lim(l.t*4,0,1));to=V.norm(V.sub(l.a,w));up=[0,1,0]}
   else{w=V.add(V.add(eye,R(q*.4,.93+bob),.5),[0,0,0]);to=V.norm(V.add(R(q*.1,.32),right,-q*.12));up=[0,1,0]}
-  if(cm&&hd.length)void 0;pos[i]=pos[i]?V.mix(pos[i],V.sub(w,eye),1-Math.exp(-dt*(l?22:11))):V.sub(w,eye);w=V.add(eye,pos[i]);
+  if(far){to=l?V.norm(V.sub(l.a,J.wrists[i])):J.arms[i];up=B.up}pos[i]=pos[i]?V.mix(pos[i],V.sub(w,eye),1-Math.exp(-dt*(l?22:11))):V.sub(w,eye);w=far?J.wrists[i]:V.add(eye,pos[i]);if(far)pos[i]=null;
   // the palm looks up while it shoots and turns to the line once it holds
   Y.set(...to);const palmTo=fly?up:l?V.add(V.mul(right,-q),up,.15):V.add(V.mul(right,-q*.55),[0,-1,0],.8);Z.set(...palmTo).multiplyScalar(-1);Z.addScaledVector(Y,-Z.dot(Y)).normalize();X.crossVectors(Y,Z);M.makeBasis(X,Y,Z);const Q=new T.Quaternion().setFromRotationMatrix(M);q4[i].slerp(Q,1-Math.exp(-dt*(fly?30:13))||1);h.root.position.set(...w);h.root.quaternion.copy(q4[i]);
   const P=cm&&!cm.miss&&K.poseOf(cm.j);h.pose(fly?'web':l?'hold':P||'open',dt,fly?40:17);h.wrist(l&&!fly?-.12:-.25+.06*Math.sin(s.t*1.7+i),0,0);
-  const [r1,r2]=lines[i],on=!!l;r1.mesh.visible=r2.mesh.visible=on;splat[i].visible=on&&l.t>.08;if(l){h.root.updateMatrixWorld(true);const o=V3(q*0,fly?-.01:.1,fly?-.032:-.03).applyMatrix4(h.root.matrixWorld),a=[o.x,o.y,o.z],k=lim(l.t/.09,0,1),d=V.sub(l.a,a),far=V.len(d),S=V.norm(V.cross(d,[0,1,0])),am=Math.max(0,.3-l.t)*3,th=.0035+far*.00042;
+  const [r1,r2]=lines[i],on=!!l;r1.mesh.visible=r2.mesh.visible=on;splat[i].visible=on&&l.t>.08;if(l){h.root.updateMatrixWorld(true);const o=V3(q*0,fly?-.01:.1,fly?-.032:-.03).applyMatrix4(h.root.matrixWorld),a=[o.x,o.y,o.z],k=lim(l.t/.09,0,1),d=V.sub(l.a,a),far=V.len(d),S=V.norm(V.cross(d,[0,1,0])),am=Math.max(0,.3-l.t)*3,th=.0035+far*(far_?.0009:.00042);
    const at=(w_,ph)=>f=>{const e=f**1.5*k;return V.add(V.add(V.add(a,d,e),S,Math.sin(e*40+s.t*50+ph)*am*e*(1-e)*4+Math.sin(e*far*.8+ph)*w_),[0,1,0],Math.cos(e*far*.8+ph)*w_)},ra=f=>.0032+(th-.0032)*Math.min(1,f**1.5*3);r1.set(at(0,0),ra);r2.set(at(.004,1.6),f=>ra(f)*.55);
    const e=splat[i];e.position.set(...l.a);const n_=V.norm(V.sub(s.p,l.a));e.position.addScaledVector(V3(...n_),.35);e.lookAt(a_(V.add(l.a,n_,5)));e.scale.setScalar(1.15*lim((l.t-.08)*9,.2,1))}}
  const am=s.aimed;mark.visible=!!am&&!s.lines.every(Boolean);if(am){mark.position.set(...am.p);mark.quaternion.copy(cam.quaternion);mark.scale.setScalar(V.len(V.sub(am.p,[C.x,C.y,C.z]))*.016)}

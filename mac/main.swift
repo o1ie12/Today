@@ -164,7 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var popover: MenuPanel!
     var window: NSWindow!
     var hotKey: EventHotKeyRef?, talkKey: EventHotKeyRef?, grabKey: EventHotKeyRef?
-    let voice = Voice(), hands = Hands(), mouth = Mouth(), taps = Taps()
+    let voice = Voice(), hands = Hands(), mouth = Mouth()
     let brain = Brain(), control = Control(), later = Later()
     var web: WKWebView? { window.contentView?.subviews.first as? WKWebView }
     func js(_ code: String, _ args: [String: Any] = [:]) { web?.callAsyncJavaScript(code, arguments: args, in: nil, in: .page, completionHandler: nil) }
@@ -195,7 +195,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         mouth.level = { [weak self] v in self?.js("voice('level', v)", ["v": v]) }
         later.tell = { [weak self] e, v in e == "level" ? self?.js("voice('level', v)", ["v": v]) : self?.js("later_(e, v)", ["e": e, "v": v]) }
         hands.host = { [weak self] in self?.window.contentView }
-        taps.tell = { [weak self] e, v in self?.js("PLAY.tap(e, v)", ["e": e, "v": v]) }
         hands.tell = { [weak self] e, v in self?.js("hands(e, v)", ["e": e, "v": v]) }
         // Menu bar panel
         let panelView = makeWebView(size: NSSize(width: 340, height: 460), ctx: "panel")
@@ -291,7 +290,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if let t = body["aloud"] as? String { t.isEmpty ? mouth.hush() : mouth.say(t) }
         if body["cut"] != nil { voice.cut() }
         if let on = body["hands"] as? Bool { hands.set(on) }
-        if let on = body["taps"] as? Bool { taps.set(on) }
         works(body)
         if let n = body["media"] as? String, let b = body["b64"] as? String, let d = Data(base64Encoded: b) { keep(d, mediaDir.appendingPathComponent(safe(n))) }
         if let names = body["trash"] as? [String] {
