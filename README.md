@@ -163,15 +163,14 @@ A part that is hit, pulled or blown is a box that turns, in `workshop.js` under 
 - **Your Mac by voice:** open or quit an app, change the volume, play, pause or skip in Spotify, find a file. It never deletes anything.
 - **Highlight to task:** select text in any app and press **⌥G**. A task from a web page opens the page at those words again. macOS asks for Accessibility the first time.
 
-## Play (18.0)
+## Play (18.1)
 
-The one place that is not dots: the games are real 3D. `play.js` is the room, `games.js` the rules of four games, `holdem.js` the card table, and `real/` makes the pictures. The people are sculpted by `tools/body.mjs`, which writes `real/body.bin`; run `node tools/body.mjs` after changing a muscle or a piece of clothing.
+The one place that is not dots: the games are real 3D. `play.js` is the room, `games.js` the rules of two games, `holdem.js` the card table, and `real/` makes the pictures. The people are sculpted by `tools/body.mjs`, which writes `real/body.bin`; run `node tools/body.mjs` after changing a muscle or a piece of clothing. The crowd is made of voices by `tools/crowd.mjs`, which writes three sounds.
 
 `real/three.js` is three.js (MIT licence) cut down to the parts used here. `engine.js` does the light and the camera: soft shadows, dark corners, glow, focus, sun rays and a film look. `kit.js` has the hands, people and surfaces, and there is one file for each game. The skies, rooms and card table were ray traced once, ahead of time, and saved as pictures, so the Mac never does that work while you play. The picture gets smaller by itself if a frame takes too long, nothing is drawn while a game is paused, and the memory is given back a minute after you leave.
 
 ⌘P opens it, or say "play" and a name. Every game works with the mouse and keys, and most with hands. Esc goes back to the list. A game pauses when the window loses focus.
 
 - **Worm rider:** say "transform into worm". Hook it as it passes, then hold Space (or the mouse, or a fist) to stay up and let go to dive. You have about five seconds of air. Coming up fast throws you off its back in slow motion: steer to land on it again. Steer the mouth into harvesters, wrecks, arches and towers to grow longer and faster, but slower to turn. A storm comes after you, and Down looks back at it. A second worm lunges from the side: turn into it, dive, or lead it past a rock. If it gets the tail, run for the head and press Space at the gaps. The desert changes every 500 m: dunes, canyon, salt flat, buried city, night. By voice: "dive", "up", "look back".
-- **Web swing:** hold to fire a web, let go on the way up. V, the button, or "third person" shows your whole body from behind.
 - **Buzzer beater:** down one, five seconds. Flick up to shoot, or hold Space and let go on the mark. With your hands on, the camera measures how fast your hand goes up. Your usual flick is the right strength, and the line at the top says how close each shot was.
 - **Texas Hold'em:** no limit against four regulars, a cash game or a tournament with one rebuy. Play money only. F folds, C calls or checks, R raises, the arrows change the size, Space deals.

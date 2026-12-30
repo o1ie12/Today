@@ -2,7 +2,7 @@
    The far seats, the roof and the lights are one ray traced picture. */
 REAL.MAKE.buzzer=async A=>{const {T,U,V3,TRI,std,phys,tex,bump}=A,{V,lim,mix,ease,TAU,cam:C,SEED}=PLAY,K=REAL.kit;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.08,160),sky=await A.sky('real/arena.jpg',{k:1.5,cap:24});scene.add(sky.dome);scene.environment=sky.env;scene.environmentIntensity=1.5;
-const key=new T.DirectionalLight(new T.Color(1,.95,.88),2.7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40});key.shadow.bias=-.0006;key.shadow.normalBias=.02;key.shadow.radius=5;const fill=new T.DirectionalLight(new T.Color(.75,.85,1),.9);fill.position.set(-9,12,14);scene.add(key,key.target,fill);
+const key=new T.DirectionalLight(new T.Color(1,.95,.88),2.7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40});key.shadow.bias=-.0006;key.shadow.normalBias=.02;key.shadow.radius=5;const fill=new T.DirectionalLight(new T.Color(.75,.85,1),.9);fill.position.set(-9,12,14);const soft=new T.PointLight(new T.Color(1,.93,.86),0,9,1.2);scene.add(key,key.target,fill,soft);/* a soft light from where you stand, so his face is not lit only from the roof */
 const box=(m,p,d,to=scene)=>{const x=new T.Mesh(new T.BoxGeometry(...d),m);x.position.set(...p);x.castShadow=x.receiveShadow=true;to.add(x);return x};
 /* ---- the floor: boards, paint, and a mirror ---- */
 const boards=tex(1024,'vec4 px(vec2 u){float n=16.,k=floor(u.x*n),q=h1(vec2(k,3.)),m=floor(u.y*2.+q*2.);float b=h1(vec2(k,mod(m,2.)+7.)),g=fbm(vec2(u.x*64.,u.y*4.+k),4.,4)*.6+fbm(vec2(u.x*256.,u.y*8.),8.,3)*.4;float e=min(fract(u.x*n),1.-fract(u.x*n)),f=abs(fract(u.y*2.+q*2.)-.5);float gap=smoothstep(.0,.03,e)*smoothstep(.5,.497,f);return vec4(b,g,gap,fbm(u*6.,6.,5));}');
@@ -45,8 +45,8 @@ const ck=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128
 const grain=bump(512,'float ht(vec2 u){vec3 c=cell(u*34.,34.);return smoothstep(.55,.1,c.x);}',.03),ballM=std({roughness:.58},{u:{tN:{value:grain}},vh:'varying vec3 vO,vON;',vp:'vO=normalize(position);vON=normal;',fh:TRI.replace('uniform vec2 tS;','').replace('uniform sampler2D tA;','')+'float se_;vec3 bN_;',f:[['#include <map_fragment>','vec3 o_=normalize(vO),w_=tw();float a_=abs(o_.x),b_=abs(o_.y),c_=abs(length(vec2(o_.y,o_.z*.72+sign(o_.x)*.0))-.60+.18*o_.x*o_.x);float s_=min(min(a_,b_),c_*.8);se_=smoothstep(.022,.034,s_);bN_=triN(tN,o_*1.05,w_,o_,1.);float h_=tri(tN,o_*1.05,w_).a;diffuseColor.rgb=mix(vec3(.012,.009,.008),mix(vec3(.30,.085,.022),vec3(.52,.175,.05),h_),se_);'],['#include <roughnessmap_fragment>','float roughnessFactor=mix(.8,.5,se_);'],['#include <normal_fragment_maps>','normal=normalize(normal+(bN_-o_)*.0+vec3(dFdx(tri(tN,o_*1.05,w_).a),dFdy(tri(tN,o_*1.05,w_).a),0.)*-.55*se_);']]});
 const ball=new T.Mesh(new T.SphereGeometry(.121,64,48),ballM);ball.castShadow=ball.receiveShadow=true;scene.add(ball);
 /* ---- two players ---- */
-const Q=REAL.people;await Q.load();const DARK=[.215,.108,.062],LIGHT=[.52,.315,.205],kitA={num:'23',a:[.60,.60,.62],b:[.022,.04,.13]};
-const foe=Q.person({body:Q.skin({tone:DARK,hair:1,beard:.42,band:kitA.b,wrist:[.62,.61,.59],under:'all',keep:'vR.y>.10'}),jersey:Q.cloth(kitA,'jersey'),shorts:Q.cloth(kitA,'shorts'),shoes:Q.cloth({a:[.55,.55,.56],b:kitA.b},'shoes')}),
+const Q=REAL.people;await Q.load();const DARK=[.29,.155,.095],LIGHT=[.52,.315,.205],kitA={num:'23',a:[.60,.60,.62],b:[.022,.04,.13]};
+const foe=Q.person({hair:Q.hair(),body:Q.skin({tone:DARK,hair:1,beard:.10,under:'all',keep:'vR.y>.10'}),jersey:Q.cloth(kitA,'jersey'),shorts:Q.cloth(kitA,'shorts'),shoes:Q.cloth({a:[.55,.55,.56],b:kitA.b},'shoes')}),
  you=Q.person({body:Q.skin({tone:LIGHT,hair:0,keep:'abs(vR.x)>.245&&vR.y>1.05'})});scene.add(foe.root,you.root);
 const skin=Q.handSkin(LIGHT),dark_=Q.handSkin(DARK),H_=[K.hand(skin,true),K.hand(skin,false)],G_=[K.hand(dark_,true),K.hand(dark_,false)];[...H_,...G_].forEach(h=>scene.add(h.root));
 /* ---- how long you have held ---- */
@@ -57,6 +57,7 @@ const setHand=(h,p,to,palm,pose,dt,w=0)=>{Y.set(...to).normalize();Z.set(...palm
 function step(g,dt){const s=g.tag,RIM=[0,3.05,0],b=s.ball;A.look(cam,C);U.uSun.value.set(.2,.95,.25).normalize();U.uFog.value.set(.0045,.0,0,0);U.uFogC.value.set(.055,.055,.075);U.uFogS.value.set(0,0,0);
  JU.uJ.value=lim(s.jump,0,1);led.uniforms.t.value=s.t;led.uniforms.b.value=lim(s.buzz,0,1);floorM.userData.b;glow.material.opacity=lim(s.buzz*3,0,1);ck(s.clock>=1?s.clock.toFixed(1):s.clock>0?s.clock.toFixed(1):'0.0');
  key.target.position.set(s.pos[0]*.5,0,s.pos[2]*.5);key.position.copy(key.target.position).add(V3(3.2,17,4.2));
+ soft.position.set(s.cam[0]+.5,1.9,s.cam[2]);soft.intensity=2.4;
  rim.rotation.x=Math.sin(s.t*40)*.05*(s.rim||0);
  net.forEach((r,i)=>{const d=i&1?1:-1,j=i>>1;r.set(f=>{const a=(j+.5+f*1.5*d)/12*TAU,puff=s.net*Math.exp(-((f-(1-s.net))**2)*14)*.1,q=mix(.236,.12,f**.7)+puff+.006*Math.sin(s.t*2+j)*f;return[Math.cos(a)*q+f*f*.02*Math.sin(s.t*1.3),3.03-f*(.44-.14*s.net*Math.sin(s.net*9)),Math.sin(a)*q]},.0034)});
  ball.position.set(...b);if(s.ph!=='set'){const v=s.v,l=Math.hypot(v[0],v[2]);if(l>.05){ax.set(-v[2]/l,0,v[0]/l);dq.setFromAxisAngle(ax,(s.spin-(ball.was||0))*(b[1]<.2?-1:1));ball.quaternion.premultiply(dq)}ball.was=s.spin}else{ball.was=0;s.sp0||(ball.rotation.set(.3,.5+Math.atan2(s.pos[0],s.pos[2]),.1))}
@@ -64,10 +65,10 @@ function step(g,dt){const s=g.tag,RIM=[0,3.05,0],b=s.ball;A.look(cam,C);U.uSun.v
  {// the one who guards you
   const f=s.foe,t_=V.norm(V.sub([s.pos[0],0,s.pos[2]],[f[0],0,f[2]])),x_=[-t_[2],0,t_[0]],nr=g.near_(),n_=lim(1-(nr-1)/2,0,1),u=s.ph==='fly'?s.jumped*.45*(nr<1.8?1:0):0,run=s.fl*3.1,st=s.ph==='set'&&nr>1&&s.t>1?1:0,P=(a,h,x)=>V.add(V.add(V.add(f,t_,a),up,h+u),x_,x),br=Math.sin(s.t*2.4)*.010,low=lim(1-u*4,.0,1),lk=V.norm(V.sub(s.ph==='set'?[s.pos[0],1.62,s.pos[2]]:b,[f[0],1.55,f[2]])),
    // low and wide, sliding sideways, one hand in your face and the other in the way of a pass
-   sl=Math.sin(run)*.11*st,hp=mix(.94,.80,low)+br,hips=P(-.13*low,hp,sl*.25),chest=P(.075,hp+.470,sl*.2),wave=Math.sin(s.t*3.1)*.035,
+   sl=Math.sin(run)*.11*st,hp=mix(.94,.86,low)+br,hips=P(-.09*low,hp,sl*.25),chest=P(.045,hp+.478,sl*.2),wave=Math.sin(s.t*3.1)*.035,
    hands=[P(mix(.40,.36,n_),mix(1.20,1.86,n_)+u*.25+wave,-.44+n_*.12),P(mix(.44,.42,n_),mix(1.52,2.02,n_)+u*.25-wave,.34-n_*.10)],
-   pose=foe.at({hip:hips,chest,head:P(.150,hp+.722,sl*.15),hands,feet:[P(-.02,Math.max(0,Math.sin(run*2))*.05*st,-.33+sl),P(.10,Math.max(0,-Math.sin(run*2))*.05*st,.33+sl)],toes:[V.norm(V.add(t_,x_,-.45)),V.norm(V.add(t_,x_,.45))],knee:[V.add(t_,x_,-.42),V.add(t_,x_,.42)],elbow:[V.add([0,-1,0],x_,-.85),V.add([0,-1,0],x_,.85)],fwd:t_,look:lk,side:x_});
-  G_.forEach((h,i)=>{const q=i?1:-1,d=V.norm(V.add(V.add(pose.arms[i],up,.55),x_,q*.10));setHand(h,pose.wrists[i],d,V.norm(V.add(V.add(t_,x_,-q*.18),up,-.05)),[[-.05,.12,.10],[.12,-.14,.16,.10],[.06,-.03,.14,.10],[.10,.10,.18,.12],[.16,.24,.24,.14]],dt,-.05);h.root.scale.setScalar(1.04)})}
+   pose=foe.at({hip:hips,chest,head:P(.085,hp+.722,sl*.15),hands,feet:[P(-.02,Math.max(0,Math.sin(run*2))*.05*st,-.33+sl),P(.10,Math.max(0,-Math.sin(run*2))*.05*st,.33+sl)],toes:[V.norm(V.add(t_,x_,-.45)),V.norm(V.add(t_,x_,.45))],knee:[V.add(t_,x_,-.42),V.add(t_,x_,.42)],elbow:[V.add([0,-1,0],x_,-.85),V.add([0,-1,0],x_,.85)],fwd:t_,look:lk,side:x_});
+  G_.forEach((h,i)=>{const q=i?1:-1,d=V.norm(V.add(V.add(pose.arms[i],up,.55),x_,q*.10));setHand(h,pose.wrists[i],d,V.norm(V.add(V.add(t_,x_,-q*.18),up,-.05)),[[.06,.20,.16],[.16,-.05,.24,.16],[.12,-.01,.24,.16],[.16,.04,.28,.18],[.24,.09,.34,.20]],dt,-.05);h.root.scale.setScalar(.93)})}
  {// you
   const L=s.lift||0,fly=s.ph!=='set',ft=fly?(s.ph==='fly'?s.ft:9):0,j=fly?(s.jumped||0)*.34:0,dip=fly?0:.13*(1-L)+.02,k=fly?ease(ft/.16):0,dn=fly?lim((ft-.13)/.22,0,1)**1.6*1.5:0,P=(a,h,x)=>V.add(V.add(V.add(s.pos,to,a),up,h+j-dn),sd,x),br=Math.sin(s.t*2.2)*.008,chest=P(-.02+dip*.4,1.45-dip*.75+br,0),hold=fly?P(.42,2.05,.1):b;
   const reach=p=>p;const h1=reach(V.mix(V.add(V.add(V.add(hold,to,-.115),up,-.115),sd,.02),P(.5,2.18,.2),k),1),h2=reach(V.mix(V.add(V.add(V.add(hold,sd,-.135),up,-.09),to,-.03),P(.42,1.98,-.24),k),-1);
