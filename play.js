@@ -10,7 +10,10 @@ const seeded=k=>()=>(k=k*16807%2147483647)/2147483647,FIB=n=>Array.from({length:
 /* ---------- drawing ---------- */
 const cam={x:0,y:0,z:0,yaw:0,pitch:0,roll:0,f:800,fog:0,bg:[0,0,0]};
 // the dunes. the same sums are done here and in real/worm.js, so your feet and the picture agree
-const du=t=>{const s=.5+.5*Math.sin(t+.55*Math.sin(t));return s*s},dune=(x,z)=>{const w=Math.sin(z*.011)*1.7+Math.sin(x*.007+z*.004)*1.3;return 11*du(x*.021+z*.012+w)+5*du(z*.034-x*.013+Math.sin(x*.017)*1.4)+.7*Math.sin(x*.09+z*.05+Math.sin(z*.06))};
+const du=t=>{const s=.5+.5*Math.sin(t+.55*Math.sin(t));return s*s},in_=(t,a,b)=>ease((t-a+60)/120)*(1-ease((t-b+60)/120)),
+ // the desert has places, in circles around where you start: dunes, canyon, salt, a buried city, night. then dunes again. how much of each is here
+ land=(x,z)=>{const t=Math.hypot(x,z)%2500;return[in_(t,500,1000),in_(t,1000,1500),in_(t,1500,2000),in_(t,2000,2440)]},
+ dune=(x,z)=>{const t=Math.hypot(x,z)%2500,w=Math.sin(z*.011)*1.7+Math.sin(x*.007+z*.004)*1.3;return(11*du(x*.021+z*.012+w)+5*du(z*.034-x*.013+Math.sin(x*.017)*1.4)+.7*Math.sin(x*.09+z*.05+Math.sin(z*.06)))*(1-.45*in_(t,500,1000)-.96*in_(t,1000,1500)-.4*in_(t,1500,2000))};
 const aim=(e,to)=>{const d=V.norm(V.sub(to,e));cam.x=e[0];cam.y=e[1];cam.z=e[2];cam.yaw=Math.atan2(d[0],-d[2]);cam.pitch=Math.asin(lim(d[1],-1,1))};
 // a place on the screen, as a direction in the world
 function ray(x,y){const a=[(x-W/2)/cam.f,-(y-H/2)/cam.f,-1];let c=Math.cos(cam.pitch),s=Math.sin(cam.pitch);const Y=a[1]*c-a[2]*s,z=a[1]*s+a[2]*c;c=Math.cos(cam.yaw);s=Math.sin(cam.yaw);return V.norm([a[0]*c-z*s,Y,z*c+a[0]*s])}
@@ -36,7 +39,7 @@ const hush=()=>{for(const s of going)try{s.stop()}catch{}going=[]};
 const sfx=(f)=>{if(ac&&!quiet())f(ac.currentTime)};
 
 /* ---------- the menu, and starting and leaving a game ---------- */
-const GAMES={worm:{name:'Worm rider',line:'Hook a sandworm, stay on its back and steer it through the storm',keys:'Space or click hooks it, and holding keeps it up. Arrows or the mouse steer'},swing:{name:'Web swing',line:'A line from each hand, between rocks the size of buildings',keys:'Left and right mouse button, a line each, or Space. Hold to swing, let go to fly'},buzzer:{name:'Buzzer beater',line:'Down one, five seconds left, and the ball is yours',keys:'Hold Space and let go on the mark, or hold the mouse and flick it up. A and D step aside'},poker:{name:"Texas Hold'em",line:'No limit, against four regulars who all lie differently',keys:''}},ORDER=Object.keys(GAMES);
+const GAMES={worm:{name:'Worm rider',line:'Hook a sandworm, dive it, feed it, and stay ahead of the storm',keys:'Space or click hooks it. Hold to stay up, let go to dive. Arrows or the mouse steer'},swing:{name:'Web swing',line:'A line from each hand, between rocks the size of buildings',keys:'Left and right mouse button, a line each, or Space. Hold to swing, let go to fly'},buzzer:{name:'Buzzer beater',line:'Down one, five seconds left, and the ball is yours',keys:'Hold Space and let go on the mark, or hold the mouse and flick it up. A and D step aside'},poker:{name:"Texas Hold'em",line:'No limit, against four regulars who all lie differently',keys:''}},ORDER=Object.keys(GAMES);
 let g=null,id='',pick='worm',msg=null,end_=null,paused=false,T_=0;
 const mine=()=>st.play??={},best=k=>mine().best?.[k]||0,record=(k,v)=>{const b=mine().best??={},was=b[k]||0;if(v>was){b[k]=v;saveState()}return v>was&&was>0};
 const set=(q,x)=>{const e=document.getElementById(q);if(e&&e.textContent!==x)e.textContent=x};
@@ -103,7 +106,7 @@ function order(q){let m;
  if(/^(?:sound|music) (on|off)$|^mute(?: the)?(?: sound| game)?$/.test(q))return()=>{const on=/on$/.test(q);if(!!mine().mute===on)act_('p_mute');return on?'Sound on':'Sound off'};
  return id==='poker'?HOLDEM.order(q):g?.order?.(q)||null}
 const MADE={};
-return{MADE,V,TAU,lim,mix,ease,near,seeded,FIB,SEED,cam,dune,aim,ray,see,bend,bit,burst,eachBit:f=>{for(const b of bits_)f(b,b.k*(1-b.t/b.l))},sound,tone,rush,hum:hum_,sfx,env,ac:()=>ac,now:()=>ac?.currentTime||0,note,calm,over,set,record,best,mine,held,panel:()=>panel(true),
+return{MADE,V,TAU,lim,mix,ease,near,seeded,FIB,SEED,cam,dune,land,aim,ray,see,bend,bit,burst,eachBit:f=>{for(const b of bits_)f(b,b.k*(1-b.t/b.l))},sound,tone,rush,hum:hum_,sfx,env,ac:()=>ac,now:()=>ac?.currentTime||0,note,calm,over,set,record,best,mine,held,panel:()=>panel(true),
  play,leave,view,tick,paint,key,hands,act:act_,order,halt,again,back,ended:()=>!!end_,id:()=>id,game:()=>g,paused:()=>paused,moving:()=>!!g&&!paused&&!(end_&&g.done?.()),dark:()=>!!g,real:k=>real(k),
  BODY:()=>figure(pick).filter((_,i,a)=>a.length<900||i%Math.ceil(a.length/850)===0),home:()=>GAMES[pick].name}
 })();

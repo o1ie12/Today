@@ -157,13 +157,13 @@ A part that is hit, pulled or blown is a box that turns, in `workshop.js` under 
 ## Personal, Fitness and Council (14.0)
 
 - **Personal:** a pick for tonight that fits the time you have, your team (the score stays covered until you open it), yesterday's scores with the best five players, and your shows, movies and books.
-- **Fitness:** the person on the page is real 3D: drag to turn, press an exercise to see what it works. Say or type "push-ups, 2 sets of 25" and those muscles light up. It shows the plan for today, your last set and your best. The glass fills as you drink water: press plus, or say "I drank a glass of water". It starts empty each day.
+- **Fitness:** the person on the page is made of dots in true human proportions (`tools/figure.mjs` sculpts it and writes `figure.js`; run `node tools/figure.mjs` after a change): drag to turn, press an exercise to see what it works. Say or type "push-ups, 2 sets of 25" and those muscles light up. It shows the plan for today, your last set and your best. The glass fills as you drink water: press plus, or say "I drank a glass of water". It starts empty each day.
 - **Council:** ask a question and five judges and a chief argue it. Later you mark which side was right and each judge builds a record.
 - **Memory:** ask your notes a question and get the line, its date and its file, or a plain no. **Later** records a message of up to a minute that stays locked until the day you pick.
 - **Your Mac by voice:** open or quit an app, change the volume, play, pause or skip in Spotify, find a file. It never deletes anything.
 - **Highlight to task:** select text in any app and press **⌥G**. A task from a web page opens the page at those words again. macOS asks for Accessibility the first time.
 
-## Play (17.0)
+## Play (18.0)
 
 The one place that is not dots: the games are real 3D. `play.js` is the room, `games.js` the rules of four games, `holdem.js` the card table, and `real/` makes the pictures. The people are sculpted by `tools/body.mjs`, which writes `real/body.bin`; run `node tools/body.mjs` after changing a muscle or a piece of clothing.
 
@@ -171,7 +171,7 @@ The one place that is not dots: the games are real 3D. `play.js` is the room, `g
 
 ⌘P opens it, or say "play" and a name. Every game works with the mouse and keys, and most with hands. Esc goes back to the list. A game pauses when the window loses focus.
 
-- **Worm rider:** say "transform into worm". Hook it as it passes, then steer and lean against the storm.
+- **Worm rider:** say "transform into worm". Hook it as it passes, then hold Space (or the mouse, or a fist) to stay up and let go to dive. You have about five seconds of air. Coming up fast throws you off its back in slow motion: steer to land on it again. Steer the mouth into harvesters, wrecks, arches and towers to grow longer and faster, but slower to turn. A storm comes after you, and Down looks back at it. A second worm lunges from the side: turn into it, dive, or lead it past a rock. If it gets the tail, run for the head and press Space at the gaps. The desert changes every 500 m: dunes, canyon, salt flat, buried city, night. By voice: "dive", "up", "look back".
 - **Web swing:** hold to fire a web, let go on the way up. V, the button, or "third person" shows your whole body from behind.
 - **Buzzer beater:** down one, five seconds. Flick up to shoot, or hold Space and let go on the mark. With your hands on, the camera measures how fast your hand goes up. Your usual flick is the right strength, and the line at the top says how close each shot was.
 - **Texas Hold'em:** no limit against four regulars, a cash game or a tournament with one rebuy. Play money only. F folds, C calls or checks, R raises, the arrows change the size, Space deals.
