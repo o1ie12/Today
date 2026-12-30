@@ -1,4 +1,4 @@
-/* The games in Play that move: Worm rider and Buzzer beater. These are the rules; the pictures are made in real/. */
+/* The games in Play that move: Worm rider, Buzzer beater and Game of Life. These are the rules; the pictures are made in real/, except for Life, which paints its own dots. */
 
 /* ---------- Worm rider ----------
    You wait on a dune. The worm comes, you hook it as it passes, and then you ride. Hold and it stays up, let go and it dives; out of a dive it leaps, and you leave its back.
@@ -199,3 +199,35 @@ const me={step,lens,tag:s,slow:1,meterUp,re:set,near_,win,
  // a wrist flick: the hand rises fast and then stops
  hands(L){const h=L.find(q=>!q.miss);if(!h)return;const n=performance.now();s.seen=s.T;s.hy=h.y/H;s.hk=(s.hk||[]).filter(q=>n-q[0]<260);s.hk.push([n,h.x,h.y]);s.ready=near(s.ready||0,lim(1.25-h.y/H*1.3,0,1),.5,1);if(s.ph!=='set'||s.hk.length<3)return;const k=s.hk,v=i=>{const j=Math.max(0,i-2);return(k[j][2]-k[i][2])/H/Math.max(.024,(k[i][0]-k[j][0])/1000)};let top=0,at=0;for(let i=1;i<k.length;i++)if(v(i)>top){top=v(i);at=i}if(top>.95&&v(k.length-1)<top*.55){const a=k[Math.max(0,at-1)],b=k[at];flick(even('wrist',top,1.9),(b[1]-a[1])/Math.max(20,a[2]-b[2])*.5);s.hk=[]}},
  order:q=>/^shoot(?: it)?$/.test(q)?()=>{s.meter=.8;s.mt=0;meterGo();return''}:null,done:()=>s.lt>6};return me};
+
+/* ---------- Game of Life ----------
+   John Conway's rules, 1970. The world is a grid that goes on past the screen, so a walker leaves instead of piling up at the edge */
+const LIFE_STEP=(a,w,h,out=new Uint8Array(w*h))=>{for(let y=1;y<h-1;y++)for(let x=1,i=y*w+1;x<w-1;x++,i++){const n=a[i-w-1]+a[i-w]+a[i-w+1]+a[i-1]+a[i+1]+a[i+w-1]+a[i+w]+a[i+w+1];out[i]=n===3||n===2&&a[i]?1:0}return out};
+PLAY.MADE.life=()=>{const S=18,PAD=40,SPEED=[2,4,8,14,24],SHAPES=[['Exploder','.OO\nOO.\n.O.'],['Walker','.O.\n..O\nOOO'],['Pulsar','..OOO...OOO..\n.............\nO....O.O....O\nO....O.O....O\nO....O.O....O\n..OOO...OOO..\n.............\n..OOO...OOO..\nO....O.O....O\nO....O.O....O\nO....O.O....O\n.............\n..OOO...OOO..'],
+  ['Walker factory','........................O...........\n......................O.O...........\n............OO......OO............OO\n...........O...O....OO............OO\nOO........O.....O...OO..............\nOO........O...O.OO....O.O...........\n..........O.....O.......O...........\n...........O...O....................\n............OO......................'],['Spaceship','.O..O\nO....\nO...O\nOOOO.'],['Acorn','.O.....\n...O...\nOO..OOO']];
+ let w=0,h=0,a,lit,ox=0,oy=0,run=false,gen=0,n=0,wait=0,sp=2,at=-1,pen=null,busy=0,bed=null,bedKey='',me;
+ // the grid is made again when the window changes size, with what you drew kept in the middle
+ function fit(){const c=Math.ceil(W/S),r=Math.ceil(H/S),W2=c+PAD*2,H2=r+PAD*2;ox=(W-c*S)/2;oy=(H-r*S)/2;if(W2===w&&H2===h)return;const b=new Uint8Array(W2*H2),dx=(W2-w)>>1,dy=(H2-h)>>1;if(a)for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[y*w+x]&&x+dx>0&&x+dx<W2-1&&y+dy>0&&y+dy<H2-1)b[(y+dy)*W2+x+dx]=1;w=W2;h=H2;a=b;lit=Float32Array.from(a);count()}
+ const count=()=>{n=0;for(const v of a)n+=v},tell=()=>{PLAY.set('p1',gen.toLocaleString());PLAY.set('p2',`${gen===1?'step':'steps'}, ${n.toLocaleString()} ${n===1?'dot':'dots'} alive`)},stir=()=>{busy=.7;tell();wake()};
+ const go_=on=>{if(on&&!n){PLAY.note('Draw some dots first','',2);return}if(run===on)return;run=on;wait=0;PLAY.calm();PLAY.panel();stir()};
+ function step(){const b=LIFE_STEP(a,w,h);gen++;if(!(gen%60))for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(x<25||y<25||x>=w-25||y>=h-25)b[y*w+x]=0;let same=true;for(let i=0;i<b.length;i++)if(b[i]!==a[i]){same=false;break}a=b;count();if(!n||same){go_(false);PLAY.note(n?'Everything is still':'They all died',`after ${gen.toLocaleString()} ${gen===1?'step':'steps'}`,4)}stir()}
+ function clear(){a.fill(0);gen=0;n=0;run=false;PLAY.calm();PLAY.panel();stir()}
+ function put(k){clear();at=k;const[name,p]=SHAPES[k],R=p.split('\n'),x0=(w-R[0].length)>>1,y0=(h-R.length)>>1;R.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='O')a[(y0+y)*w+x0+x]=1}));count();PLAY.note(name,'',2);stir()}
+ const cell=(x,y)=>[Math.floor((x-ox)/S)+PAD,Math.floor((y-oy)/S)+PAD],dot=(x,y)=>{if(x>0&&y>0&&x<w-1&&y<h-1){const i=y*w+x;if(a[i]!==pen.v){a[i]=pen.v;n+=pen.v?1:-1}}};
+ // every square between two mouse positions, so a fast stroke has no gaps
+ function line(x,y){const[p,q]=[pen.x,pen.y],m=Math.max(Math.abs(x-p),Math.abs(y-q),1);for(let i=0;i<=m;i++)dot(Math.round(p+(x-p)*i/m),Math.round(q+(y-q)*i/m));pen.x=x;pen.y=y;stir()}
+ // the empty places never change, so they are painted once and kept
+ function floor_(d,ink){const k=[W,H,d,ink].join();if(k===bedKey)return bed;bedKey=k;bed=document.createElement('canvas');bed.width=W*d;bed.height=H*d;const c=bed.getContext('2d');c.scale(d,d);c.fillStyle=ink;c.globalAlpha=.13;c.beginPath();for(let y=oy+S/2;y<H;y+=S)for(let x=ox+S/2;x<W;x+=S){c.moveTo(x+1.3,y);c.arc(x,y,1.3,0,7)}c.fill();return bed}
+ fit();put(0);
+ return me={flat:true,get idle(){return!run},still:()=>!run&&busy<=0,
+  tools:()=>[['p_life',run?'Stop':'Start','run'],['p_life','Surprise me','next'],['p_life','Clear','clear']],
+  act(_,x){if(x==='run')go_(!run);else if(x==='next')put((at+1)%SHAPES.length);else if(x==='clear')clear()},
+  step(dt){if(busy>0)busy-=dt;const k=1-Math.exp(-dt*(run?Math.max(12,SPEED[sp]*1.6):14));for(let i=0;i<lit.length;i++){const d=a[i]-lit[i];if(d)lit[i]=Math.abs(d)<.01?a[i]:lit[i]+d*k}if(run&&!pen&&(wait+=dt*SPEED[sp])>=1){wait=Math.min(wait-1,1);step()}},
+  paint(){const e=document.getElementById('cells');if(!e)return;fit();const d=Math.min(2,devicePixelRatio||1);if(e.width!==Math.round(W*d)||e.height!==Math.round(H*d)){e.width=Math.round(W*d);e.height=Math.round(H*d)}
+   const c=e.getContext('2d'),q=getComputedStyle(document.documentElement),ink=q.getPropertyValue('--ink').trim(),acc=q.getPropertyValue('--acc').trim();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,e.width,e.height);c.drawImage(floor_(d,ink),0,0);c.setTransform(d,0,0,d,0,0);
+   // the ones still growing are newborn, and shown in the accent colour
+   for(const young of[false,true]){c.fillStyle=young?acc:ink;c.beginPath();for(let y=PAD;y<h-PAD;y++)for(let x=PAD;x<w-PAD;x++){const i=y*w+x,v=lit[i];if(v<.04||(a[i]===1&&v<.97)!==young)continue;const X=ox+(x-PAD+.5)*S,Y=oy+(y-PAD+.5)*S,r=S*.36*v;c.moveTo(X+r,Y);c.arc(X,Y,r,0,7)}c.fill()}tell()},
+  down(x,y,b){const[p,q]=cell(x,y);pen={v:b||a[q*w+p]?0:1,x:p,y:q};PLAY.calm();line(p,q)},move(x,y){if(pen)line(...cell(x,y))},up(){pen=null;stir()},
+  key(k,on){if(!on)return;if(k===' ')go_(!run);else if(k==='n'){if(run)go_(false);else if(n)step()}else if(k==='c')clear();else if(k==='s')put((at+1)%SHAPES.length);else if(k==='ArrowUp'||k==='ArrowDown'){sp=PLAY.lim(sp+(k==='ArrowUp'?1:-1),0,SPEED.length-1);PLAY.note(`${SPEED[sp]} steps a second`,'',1.2);stir()}},
+  order(q){if(/^(?:start|go|run(?: it)?|let them live)$/.test(q))return()=>{go_(true);return''};if(/^(?:stop|freeze)(?: it)?$/.test(q))return()=>{go_(false);return''};if(/^(?:clear|wipe)(?: it| the board| everything)?$/.test(q))return()=>{clear();return''};if(/^(?:surprise me|next(?: shape)?|another(?: one| shape)?)$/.test(q))return()=>{put((at+1)%SHAPES.length);return''};const i=SHAPES.findIndex(z=>q.replace(/^(?:a |an |the |show me (?:a |an |the )?)/,'')===z[0].toLowerCase());return i<0?null:()=>{put(i);return''}},
+  end(){run=false},test:()=>({run,gen,n,w,h,a})}};
