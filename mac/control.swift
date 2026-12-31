@@ -159,7 +159,9 @@ final class Later: NSObject, AVCaptureFileOutputRecordingDelegate, AVAudioPlayer
     private var session: AVCaptureSession?, out: AVCaptureAudioFileOutput?, timer: Timer?, player: AVAudioPlayer?, id = "", began = Date(), keep = true
     private let work = DispatchQueue(label: "later")
     static var dir: URL { moreDir.appendingPathComponent("later") }
-    static func file(_ id: String) -> URL { dir.appendingPathComponent(safe(id) + ".m4a") }
+    // ids that start with j belong to the journal, which has its own private folder
+    static func file(_ id: String) -> URL { (id.hasPrefix("j") ? journalDir : dir).appendingPathComponent(safe(id) + ".m4a") }
+    var busy: Bool { session != nil && id.hasPrefix("j") }
 
     func record(_ name: String) {
         stopPlaying()
@@ -173,6 +175,8 @@ final class Later: NSObject, AVCaptureFileOutputRecordingDelegate, AVAudioPlayer
         let s = AVCaptureSession(), o = AVCaptureAudioFileOutput()
         guard s.canAddInput(input), s.canAddOutput(o) else { return tell("broken", "") }
         s.addInput(input); s.addOutput(o)
+        // a voice needs little room: about a quarter of a megabyte a minute
+        o.audioSettings = [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 24000, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 32000]
         id = name; session = s; out = o; keep = true
         work.async {
             s.startRunning()
@@ -186,7 +190,7 @@ final class Later: NSObject, AVCaptureFileOutputRecordingDelegate, AVAudioPlayer
                     guard let self else { return }
                     let p = self.out?.connections.first?.audioChannels.first?.averagePowerLevel ?? -60, secs = Date().timeIntervalSince(self.began)
                     self.tell("level", Later.slices(p)); self.tell("time", String(format: "%.1f", secs))
-                    if secs >= 60 { self.stop() }
+                    if secs >= (name.hasPrefix("j") ? 1800 : 60) { self.stop() }
                 }
             }
         }
@@ -200,7 +204,7 @@ final class Later: NSObject, AVCaptureFileOutputRecordingDelegate, AVAudioPlayer
             self.end()
             disk.async {
                 var ok = false
-                if save { try? FileManager.default.createDirectory(at: Later.dir, withIntermediateDirectories: true); ok = (try? FileManager.default.moveItem(at: tmp, to: Later.file(name))) != nil } else { try? FileManager.default.removeItem(at: tmp) }
+                if save { try? FileManager.default.createDirectory(at: Later.file(name).deletingLastPathComponent(), withIntermediateDirectories: true); ok = (try? FileManager.default.moveItem(at: tmp, to: Later.file(name))) != nil } else { try? FileManager.default.removeItem(at: tmp) }
                 DispatchQueue.main.async { self.tell(ok ? "saved" : save ? "broken" : "dropped", ok ? "\(name)|\(Int(secs.rounded()))" : "") }
             }
         }

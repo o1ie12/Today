@@ -22,8 +22,17 @@ var statusDir: URL {
 let disk = DispatchQueue(label: "today.files")
 
 var moreDir: URL { statusDir.appendingPathComponent("today") }
-// Models and pictures used in Build
+// Worksheets and pictures used on the whiteboard
 var mediaDir: URL { moreDir.appendingPathComponent("media") }
+// The journal is private. It lives outside the folder Claude reads and outside Downloads, and only this app opens it.
+var journalDir: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Today/journal") }
+func bytes(_ u: URL) -> Int {
+    var n = (try? u.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])).map { $0.isRegularFile == true ? $0.fileSize ?? 0 : 0 } ?? 0
+    if let e = FileManager.default.enumerator(at: u, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey]) {
+        for case let f as URL in e { if let v = try? f.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]), v.isRegularFile == true { n += v.fileSize ?? 0 } }
+    }
+    return n
+}
 func safe(_ name: String) -> String {
     let ok = String(name.unicodeScalars.filter { CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.").contains($0) }.map(Character.init))
     return ok.isEmpty || ok.hasPrefix(".") ? "none" : ok
@@ -53,12 +62,13 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
         let file: URL
         switch path {
         case "/data/dashboard.json": file = statusDir.appendingPathComponent("today_dashboard.json")
-        case "/data/brief.json", "/data/watch.json", "/data/council.json", "/data/board.json", "/data/recall.json", "/data/personal.json", "/data/state.json":
+        case "/data/brief.json", "/data/watch.json", "/data/council.json", "/data/board.json", "/data/operations.json", "/data/personal.json", "/data/state.json":
             file = moreDir.appendingPathComponent(String(path.dropFirst(6)))
         case _ where path.hasPrefix("/data/media/"): file = mediaDir.appendingPathComponent(safe((path as NSString).lastPathComponent))
+        case "/journal/entries.json": file = journalDir.appendingPathComponent("entries.json")
         default: file = root.appendingPathComponent(path)
         }
-        guard path.hasPrefix("/data/") else { return reply(task, try? Data(contentsOf: file), file.pathExtension) }
+        guard path.hasPrefix("/data/") || path.hasPrefix("/journal/") else { return reply(task, try? Data(contentsOf: file), file.pathExtension) }
         let id = ObjectIdentifier(task)
         waiting.insert(id)
         disk.async {
@@ -164,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var popover: MenuPanel!
     var window: NSWindow!
     var hotKey: EventHotKeyRef?, talkKey: EventHotKeyRef?, grabKey: EventHotKeyRef?
-    let voice = Voice(), hands = Hands(), mouth = Mouth()
+    let voice = Voice()
     let brain = Brain(), control = Control(), later = Later()
     var web: WKWebView? { window.contentView?.subviews.first as? WKWebView }
     func js(_ code: String, _ args: [String: Any] = [:]) { web?.callAsyncJavaScript(code, arguments: args, in: nil, in: .page, completionHandler: nil) }
@@ -187,15 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
 
     func applicationDidFinishLaunching(_ n: Notification) {
         voice.tell = { [weak self] e, v in self?.js("voice(e, v)", ["e": e, "v": v]) }
-        // while it talks it does not listen, and starts afresh once it is quiet
-        mouth.busy = { [weak self] on in
-            if on { self?.voice.deafen(true); return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { guard let me = self, !me.mouth.talking else { return }; me.voice.deafen(false) }
-        }
-        mouth.level = { [weak self] v in self?.js("voice('level', v)", ["v": v]) }
         later.tell = { [weak self] e, v in e == "level" ? self?.js("voice('level', v)", ["v": v]) : self?.js("later_(e, v)", ["e": e, "v": v]) }
-        hands.host = { [weak self] in self?.window.contentView }
-        hands.tell = { [weak self] e, v in self?.js("hands(e, v)", ["e": e, "v": v]) }
         // Menu bar panel
         let panelView = makeWebView(size: NSSize(width: 340, height: 460), ctx: "panel")
         popover = MenuPanel(content: panelView)
@@ -232,7 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         disk.async { self.watchBoard() }
     }
 
-    // A design saved as today/board.json shows up in Build a moment later
+    // A note saved as today/board.json shows up on the whiteboard a moment later
     var board: DispatchSourceFileSystemObject?
     func watchBoard() {
         let file = moreDir.appendingPathComponent("board.json"), fd = open(moreDir.path, O_EVTONLY)
@@ -282,14 +284,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             let id = body["id"] as? Int ?? 0
             brain.chat(words, facts: body["facts"] as? String ?? "", before: body["before"] as? String ?? "") { [weak self] t in self?.js("chatted(id, t)", ["id": id, "t": t]) }
         }
-        if let place = body["warm"] as? String { brain.warm(place == "build") }
+        if body["warm"] != nil { brain.warm() }
         if body["listen"] != nil { voice.listen() }
         if body["stop"] != nil { voice.stop() }
         if let on = body["ears"] as? Bool { voice.keepListening(on) }
-        if body["mouth"] != nil { mouth.warm() }
-        if let t = body["aloud"] as? String { t.isEmpty ? mouth.hush() : mouth.say(t) }
         if body["cut"] != nil { voice.cut() }
-        if let on = body["hands"] as? Bool { hands.set(on) }
+        if let j = body["journal"] as? String { writeJournal(j) }
+        if let t = body["journalOut"] as? String { exportJournal(t) }
+        if body["sizes"] != nil {
+            disk.async { [weak self] in
+                let a = bytes(moreDir) + bytes(statusDir.appendingPathComponent("today_dashboard.json")) + bytes(statusDir.appendingPathComponent("today_status.json")), b = bytes(journalDir), c = bytes(Bundle.main.bundleURL)
+                DispatchQueue.main.async { self?.js("sizes_(a, b, c)", ["a": a, "b": b, "c": c]) }
+            }
+        }
         works(body)
         if let n = body["media"] as? String, let b = body["b64"] as? String, let d = Data(base64Encoded: b) { keep(d, mediaDir.appendingPathComponent(safe(n))) }
         if let names = body["trash"] as? [String] {
@@ -317,9 +324,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if let m = body["music"] as? String { control.music(m) { back(true, ($0 ? "ok:" : "no:") + $1) } }
         if let w = body["find"] as? String { control.find(w, kind: body["kind"] as? String ?? "", days: body["days"] as? Int ?? -1, span: body["span"] as? Int ?? 0) { back(true, $0) } }
         if let f = body["openFile"] as? String { back(control.openFile(f), "") }
-        if let n = body["record"] as? String { voice.keepListening(false); mouth.hush(); later.record(n) }
+        if let n = body["record"] as? String { voice.keepListening(false); later.record(n) }
         if let save = body["recordStop"] as? Bool { later.stop(save) }
-        if let n = body["replay"] as? String { voice.keepListening(false); mouth.hush(); n.isEmpty ? later.stopPlaying() : later.play(n) }
+        if let n = body["replay"] as? String { voice.keepListening(false); n.isEmpty ? later.stopPlaying() : later.play(n) }
         if let n = body["forget"] as? String { disk.async { try? FileManager.default.trashItem(at: Later.file(n), resultingItemURL: nil) } }
     }
 
@@ -360,6 +367,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
 
     // today/state.json: questions for Council, what was cleared, and what the watched pages said last time
     func writeState(_ json: String) { save(json, moreDir.appendingPathComponent("state.json")) }
+
+    // The journal. One older copy a day is kept beside it, so a bad save can never cost more than a day.
+    func writeJournal(_ json: String) {
+        disk.async {
+            let f = journalDir.appendingPathComponent("entries.json"), old = journalDir.appendingPathComponent("entries-before.json"), fm = FileManager.default
+            do {
+                try fm.createDirectory(at: journalDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+                let made = (try? fm.attributesOfItem(atPath: old.path))?[.modificationDate] as? Date
+                if fm.fileExists(atPath: f.path), made.map({ Date().timeIntervalSince($0) > 72000 }) ?? true, let d = try? Data(contentsOf: f) { try? d.write(to: old, options: .atomic) }
+                try Data(json.utf8).write(to: f, options: .atomic)
+            } catch { DispatchQueue.main.async { self.alert("Couldn't save your journal", error.localizedDescription) } }
+        }
+    }
+    // Everything in one folder: the words as a text file, the recordings beside it
+    func exportJournal(_ text: String) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.canCreateDirectories = true
+        panel.prompt = "Export here"; panel.message = "Your journal is saved as a folder with a text file and your recordings"
+        guard panel.runModal() == .OK, let base = panel.url else { return }
+        let day = DateFormatter(); day.dateFormat = "yyyy-MM-dd HH.mm"
+        let to = base.appendingPathComponent("Journal " + day.string(from: Date()))
+        disk.async {
+            do {
+                try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
+                try text.write(to: to.appendingPathComponent("Journal.txt"), atomically: true, encoding: .utf8)
+                for f in (try? FileManager.default.contentsOfDirectory(at: journalDir, includingPropertiesForKeys: nil)) ?? [] where f.pathExtension == "m4a" { try FileManager.default.copyItem(at: f, to: to.appendingPathComponent(f.lastPathComponent)) }
+                DispatchQueue.main.async { NSWorkspace.shared.activateFileViewerSelecting([to]) }
+            } catch { DispatchQueue.main.async { self.alert("Couldn't export your journal", error.localizedDescription) } }
+        }
+    }
 
     func save(_ json: String, _ file: URL) {
         disk.async {
@@ -408,7 +445,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         }
     }
 
-    // "3D file" and "Picture or PDF" in Build
+    // "Picture or PDF" on the whiteboard
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
@@ -434,7 +471,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         popover.performClose(nil)
         let panel = NSSavePanel()
         panel.nameFieldStringValue = name ?? "today-backup.json"
-        if (name ?? "").hasSuffix(".stl") { panel.allowsOtherFileTypes = true } else { panel.allowedContentTypes = [.json] }
+        panel.allowedContentTypes = [.json]
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
@@ -531,7 +568,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             wheelKind = ""
             window.makeFirstResponder(wv)
         }
-        // The page cannot tell a mouse wheel from a trackpad, and in Build one zooms while the other turns
+        // The page cannot tell a mouse wheel from a trackpad, and on the whiteboard one zooms while the other slides
         if wheelWatch == nil {
             wheelWatch = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
                 guard let self, let web = self.web, e.window === self.window else { return e }
@@ -543,13 +580,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         }
     }
 
+    // A journal recording is finished and kept before the window or the app goes away
+    func windowShouldClose(_ w: NSWindow) -> Bool {
+        guard w === window, later.busy else { return true }
+        later.stop(true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { w.close() }
+        return false
+    }
+    func applicationShouldTerminate(_ a: NSApplication) -> NSApplication.TerminateReply {
+        guard later.busy else { return .terminateNow }
+        later.stop(true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { disk.async { DispatchQueue.main.async { a.reply(toApplicationShouldTerminate: true) } } }
+        return .terminateLater
+    }
+
     // Closing the window drops its page. Everything is already saved, and it frees the memory.
     func windowWillClose(_ n: Notification) {
         guard (n.object as? NSWindow) === window else { return }
         voice.keepListening(false)
         later.stop(false); later.stopPlaying()
-        mouth.close()
-        hands.set(false)
         window.contentView = NSView()
     }
 
