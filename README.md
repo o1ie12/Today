@@ -55,7 +55,7 @@ If the folder `~/Downloads/claude` exists, Today writes `today_status.json` ther
 
 ### Brief, applications, recall and plays
 
-- **Brief:** `today/brief.json` is `{"date":"YYYY-MM-DD","tasks":[{"id","title","mins","how","out","why","after","for"}]}`. `mins` is the expected time, `out` is what finished means, `after` ("16:00") is the earliest start, and `for` attaches the entry to a task that is already on the list instead of suggesting a new one. The day ends at `cutoff` ("22:30") in `today_dashboard.json`.
+- **Brief:** `today/brief.json` is `{"date":"YYYY-MM-DD","tasks":[{"id","title","mins","how","out","why","after","for"}]}`. `mins` is the expected time, `out` is what finished means, `after` ("16:00") is the earliest start, and `for` attaches the entry to a task that is already on the list instead of suggesting a new one. `area` is the small line under the name. To plan ahead, add `"days":[{"date","tasks"}]`: the app then uses the entry for each date and the strip on Today shows the rest. The day ends at `cutoff` ("22:30") in `today_dashboard.json`.
 - **Applications:** `apps` in `today_dashboard.json` is `[{"name","due","page","steps":[{"t","done","note","from","mins","out"}]}]`. `page` is the matching name in `watch.json`. `done` is a date or false.
 - **Recall:** `today/recall.json` is `{"topics":[{"id","subject","title","mins","ask","list":[...]}]}`. Scores are kept in `state.json`.
 - **Shop:** `shop` in `watch.json` is `{"name","url"}`. Every sale is read from the site once a week, Monday at 10:05 PM or the next time the app opens after that. `bakery` in `today_dashboard.json` is `{"log":[{"date","text","kind","money","n"}],"tests":[{"name","from","to","watch"}]}`. `kind` is sale, cost, me or note. Sales totals come only from the site; the log never changes them, and only its costs are added up.
@@ -87,7 +87,7 @@ There are no tabs. Click what you need, and the page breaks into dots that becom
 
 - **Home:** a greeting and the agent, a slowly turning ball of dots. The red dots circling it are your open tasks and the dark ones are dates in the next 45 days. Click one and it fills the screen on its own. Click the agent and it opens into five small worlds, one for each place.
 - **One thing:** a single task or date, written in dots, with only what you can do about it. Finish it and the dots become a tick, then the next thing.
-- **Today:** the clock, what is next, the day ring, your countdowns and your tasks. Click a task to move it to tomorrow, rename it or delete it.
+- **Today:** the date, a strip of days, four numbers, your tasks with their times, a progress ring and what is coming up. Click a day to see its plan. Click a task to move it to tomorrow, rename it or delete it.
 - **Scout:** the week, every deadline, and how far away each one is. It can read official pages once a day and flag a date that changed.
 - **Progress:** tasks done, goals, monthly numbers, areas and the Sunday review.
 - **Memory:** search the notes in your folder, and bring a "should I" question to the Council, which argues both sides.
@@ -138,7 +138,7 @@ Everything is plain JSON in `~/Downloads/claude`, so you (or Claude) can edit it
 | `today/media` | Models and pictures used in Build |
 | `today/shot.png` | What Show Claude saved last |
 | `today_dashboard.json` | Your name for the greeting, events, countdowns, weekly blocks, areas, goals, numbers, reviews |
-| `today/brief.json` | Suggested tasks and notes for one date |
+| `today/brief.json` | Planned tasks and notes, for one date or several |
 | `today/watch.json` | Pages to check once a day, an optional shop to count, names for notes |
 | `today/council.json` | Answers to the questions you asked the Council: `{"answers":[{"id","q","verdict","for":[],"against":[],"ignored","chief","judges":[{"seat":"money, time, college, thirty or against","vote":"for or against","says"}]}]}` |
 | `today/personal.json` | Your team, shows, movies, books and workout plan, for Personal and Fitness |
