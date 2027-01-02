@@ -133,7 +133,7 @@ Everything is plain JSON in `~/Downloads/claude`, so you (or Claude) can edit it
 
 ## Personal, Fitness and Council (14.0)
 
-- **Personal:** a pick for tonight that fits the time you have, your team (the score stays covered until you open it), yesterday's scores with the best five players, and your shows, movies and books.
+- **Personal:** a pick for tonight that fits the time you have, your team (the score stays covered until you open it), yesterday's scores with the best five players, and your shows, movies and books. In Watch, the circle checks something off and the box at the bottom adds to the list: a title is a movie, and "Suits, 134 episodes" is a show. Press a title to edit, move or remove it. Your changes are kept in `state.json`, on top of the list in `personal.json`.
 - **Fitness:** the person on the page is made of dots in true human proportions (`tools/figure.mjs` sculpts it and writes `figure.js`; run `node tools/figure.mjs` after a change): drag to turn, press an exercise to see what it works. Say or type "push-ups, 2 sets of 25" and those muscles light up. It shows the plan for today, your last set and your best. The glass fills as you drink water: press plus, or say "I drank a glass of water". It starts empty each day.
 - **Council:** ask a question and five judges and a chief argue it. Later you mark which side was right and each judge builds a record.
 - **Memory:** ask your notes a question and get the line, its date and its file, or a plain no. **Later** records a message of up to a minute that stays locked until the day you pick.

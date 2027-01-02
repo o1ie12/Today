@@ -226,6 +226,7 @@
 
     <h2>updates</h2>
     <ul class="changelog">
+      <li><b>20.1</b> · Jan 2027: The watch list is yours to change. Check things off, add, edit, move to the top, remove, and undo any of it.</li>
       <li><b>20.0</b> · Dec 2026: Built for the year. Operations shows every project as a line to its finish. Personal has a journal, a real two-page book you can type, dictate or record in, and a Bible page for one chapter a week and one thing to do because of it. Scout is one line of time, with the Sunday review beside it. Build is now just the whiteboard. Play, 3D and hand control are gone, and so is about 200 MB.</li>
       <li><b>19.0</b> · Dec 2026: The Today page is simple again: the date, a strip of days, four numbers, your list and what is coming up, with the ring and bars in dots. Click a day to see its plan. One NBA page instead of two, and scores load again.</li>
       <li><b>12.0</b> · Dec 2026: Talk to it in your own words. Apple's model on this Mac now replies from your tasks, dates and shop numbers, remembers the last few things said, and any number that is not in your data is never spoken.</li>
@@ -272,7 +273,7 @@
   let settings = { font:'m', menubar:'full', dock:'on', count:'on', accent:'blue', dayStart:'4' };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY))); } catch {}
   let sideOpen = false;
-  const PANEL_W = 340, SIDE_W = 300, VERSION = '20.0';
+  const PANEL_W = 340, SIDE_W = 300, VERSION = '20.1';
   // Task: { id, text, done, doneOn: 'YYYY-MM-DD' | null, addedOn: 'YYYY-MM-DD' }
   let todos = [], selected = null;
   try { todos = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}

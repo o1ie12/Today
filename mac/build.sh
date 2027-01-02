@@ -25,7 +25,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>Today</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>20.0</string>
+  <key>CFBundleShortVersionString</key><string>20.1</string>
   <key>NSMicrophoneUsageDescription</key><string>Today listens while you hold the key, or until you tap again, and turns your words into text on this Mac. It also records your journal when you press Record.</string>
   <key>NSAppleEventsUsageDescription</key><string>To play or pause Spotify when you ask, and to remember which web page a highlighted task came from.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Your words are recognised on this Mac and are not sent anywhere.</string>
